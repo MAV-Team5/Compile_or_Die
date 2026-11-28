@@ -322,6 +322,12 @@ public class RunDirector : MonoBehaviour
         StartCoroutine(GoToResult());
     }
 
+    /// <summary>
+    /// 지금 끝난다면 나올 결과를 만들어 보기만 한다 — 보상 지급·저장·씬 이동은 하지 않는다.
+    /// 랜섬웨어 보스의 가짜 클리어 화면이 진짜와 같은 숫자를 보여 주려고 쓴다.
+    /// </summary>
+    public RunResult PreviewResult(bool cleared) => Settle(cleared);
+
     RunResult Settle(bool cleared)
     {
         int kills = Kills;

@@ -227,6 +227,7 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
         //   영영 안 죽고 안 움직이는 개체가 생긴다
         invulnerable = false;
         movementLocked = false;
+        damageTakenMultiplier = 1f;
     }
 
     /// <summary>
@@ -247,6 +248,29 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
     /// <summary>남은 체력 비율(0~1). 죽었으면 0.</summary>
     public float HealthRatio => isLive && maxHealth > 0f ? Mathf.Clamp01(health / maxHealth) : 0f;
 
+<<<<<<< Updated upstream
+=======
+    /// <summary>연출용 무적(보스 페이즈 전환 컷인 등). 켜져 있으면 피해 진입점에서 통째로 막는다.</summary>
+    public bool Invulnerable { get; set; }
+
+    /// <summary>최대 체력. 보스 기믹이 "최대 체력의 몇 %" 를 셀 때 쓴다.</summary>
+    public float MaxHealth => maxHealth;
+
+    /// <summary>
+    /// 받는 피해 배율(보스 그로기 등). 1 이면 그대로.
+    /// 표시 숫자는 DamagePipeline 이 이 배율을 곱하기 전 값으로 띄운다 — 체력만 더 깎인다.
+    /// </summary>
+    [System.NonSerialized] public float damageTakenMultiplier = 1f;
+
+    /// <summary>최대·현재 체력을 같은 배율로 늘린다 — 체력 비율은 그대로, 남은 체력만 커진다(보스 페이즈 전환용).</summary>
+    public void ScaleHealth(float factor)
+    {
+        if (!isLive || factor <= 0f) return;
+        maxHealth *= factor;
+        health *= factor;
+    }
+
+>>>>>>> Stashed changes
     /// <summary>잡몹인가. 오래 산 적 정리는 잡몹만 한다 — 엘리트는 상자를 들고 있다.</summary>
     public bool IsMinion => source == null || source.rank == EnemyData.Rank.Minion;
 
@@ -325,7 +349,7 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
         if (!isLive || amount <= 0f)
             return;
 
-        health -= amount;
+        health -= amount * damageTakenMultiplier;
 
         if (health <= 0f)
             Dead();

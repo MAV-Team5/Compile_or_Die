@@ -227,6 +227,90 @@ public class Spawner : MonoBehaviour
     }
 
     /// <summary>
+<<<<<<< Updated upstream
+=======
+    /// 지금 나와 있는 일반 몬스터(움직이는 하수인)를 걷는다. 보스전 시작에 판을 비우는 용도.
+    /// 설치물과 보스는 남긴다. 경험치는 안 떨어진다 — 직전에 맵의 경험치를 몰아주므로.
+    /// </summary>
+    public void ClearMinions()
+    {
+        for (int i = alive.Count - 1; i >= 0; i--)
+        {
+            Transform t = alive[i];
+            if (t == null) { alive.RemoveAt(i); continue; }
+            if (!t.gameObject.activeInHierarchy) continue;
+            if (!t.TryGetComponent(out Enemy e) || !e.IsAlive || e.IsStationary || !e.IsMinion) continue;
+
+            t.gameObject.SetActive(false);
+            alive.RemoveAt(i);
+        }
+    }
+
+    /// <summary>
+    /// 맵에 남은 적을 <b>전부</b> 걷는다 — 잡몹뿐 아니라 엘리트(블루스크린·데드락·트로이 목마)·설치형(DATA_BOX 등)까지.
+    /// 웨이브가 낸 것 말고(분열·소환 등) 따로 생긴 적도 씬에서 찾아 걷는다. <paramref name="keep"/> 은 남긴다(보스 자신).
+    /// 잡은 게 아니라 치운 것이라 보상은 없다 — <see cref="ClearMinions"/> 와 같다.
+    /// </summary>
+    /// <returns>걷어낸 수.</returns>
+    public int ClearAllEnemies(GameObject keep)
+    {
+        int n = 0;
+        foreach (Enemy e in FindObjectsByType<Enemy>(FindObjectsSortMode.None))
+        {
+            if (e == null || e.gameObject == keep || !e.gameObject.activeInHierarchy) continue;
+            e.gameObject.SetActive(false);
+            n++;
+        }
+
+        alive.RemoveAll(t => t == null || !t.gameObject.activeInHierarchy);
+        return n;
+    }
+
+    /// <summary>
+    /// 한 자리에 무리를 지어 내보낸다(보스전 "버그 소환"). 동시 생존 상한은 무시한다 — 기믹이라 반드시 나와야 한다.
+    /// 어떤 적이 나올지는 지금 시각에 돌던(혹은 마지막으로 돌았던) 움직이는 웨이브 중에서 고른다.
+    /// 그 웨이브 번호로 새겨 두므로 잡으면 그 웨이브의 경험치가 떨어진다.
+    /// </summary>
+    /// <returns>실제로 내보낸 수.</returns>
+    public int SpawnSwarm(Vector2 center, float radius, int count)
+    {
+        if (stage == null || count <= 0 || GameManager.instance == null) return 0;
+
+        // 후보: 움직이는 적을 내는 웨이브. 지금 이미 시작한 것만(소개만 하고 안 나온 적이 튀어나오지 않게)
+        float now = RunDirector.RunTime;
+        var pool = new List<int>();
+        for (int i = 0; i < stage.waves.Count; i++)
+        {
+            StageWave w = stage.waves[i];
+            if (w == null || !w.IsValid || w.enemy.stationary) continue;
+            if (w.startAt > now) continue;
+            pool.Add(i);
+        }
+        if (pool.Count == 0) return 0;
+
+        int index = pool[Random.Range(0, pool.Count)];
+        StageWave wave = stage.waves[index];
+
+        int made = 0;
+        for (int i = 0; i < count; i++)
+        {
+            GameObject go = GameManager.instance.poolManager.Get(wave.enemy.prefab, PoolType.Enemy);
+            if (go == null) break;
+
+            go.transform.position = center + Random.insideUnitCircle * radius;
+            Physics2D.SyncTransforms();
+
+            if (go.TryGetComponent(out Enemy enemy)) enemy.Init(wave.enemy, wave.Scale, index);
+
+            alive.Add(go.transform);
+            made++;
+        }
+
+        return made;
+    }
+
+    /// <summary>
+>>>>>>> Stashed changes
     /// 상한에 막힌 스폰을 모아서 알린다. 매번 찍으면 초당 수십 줄이라 콘솔이 묻힌다.
     /// 처치 속도가 스폰을 못 따라가는 구간이 어디인지 찾는 용도다.
     /// </summary>
