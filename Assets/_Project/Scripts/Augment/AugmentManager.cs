@@ -51,7 +51,70 @@ public class AugmentManager : MonoBehaviour
         float dt = Time.deltaTime;
 
         for (int i = 0; i < runners.Count; i++)
-            runners[i].Tick(dt);
+            if (!locked.Contains(runners[i])) runners[i].Tick(dt);
+    }
+
+    // ── 잠금(랜섬웨어 보스) ──────────────────────────────────
+
+    /// <summary>발동이 멈춘 증강. 보유는 그대로라 레벨업·확장은 계속 붙는다 — 돌지만 않는다.</summary>
+    readonly HashSet<AugmentRunner> locked = new();
+
+    public bool IsLocked(AugmentRunner runner) => locked.Contains(runner);
+
+    public int LockedCount => locked.Count;
+
+    /// <summary>잠글 수 있는(스스로 발동하는 뿌리 증강 중 아직 안 잠긴) 개수.</summary>
+    public int LockableCount
+    {
+        get
+        {
+            int n = 0;
+            foreach (AugmentRunner r in runners) if (IsLockable(r)) n++;
+            return n;
+        }
+    }
+
+    // 내부 증강은 스스로 돌지 않으므로 잠가봐야 아무 일도 없다
+    bool IsLockable(AugmentRunner r)
+        => r != null && r.Instance != null && r.Instance.Data != null
+        && r.Instance.Data.rootAugment == null && !locked.Contains(r);
+
+    /// <summary>안 잠긴 뿌리 증강 중 무작위로 <paramref name="count"/> 개를 잠근다. 잠근 증강 이름을 돌려준다.</summary>
+    public List<string> LockRandom(int count)
+    {
+        var names = new List<string>();
+        foreach (AugmentData d in LockRandomData(count))
+            names.Add(string.IsNullOrEmpty(d.displayName) ? d.name : d.displayName);
+        return names;
+    }
+
+    /// <summary><see cref="LockRandom"/> 과 같되, 잠근 증강의 데이터를 돌려준다(아이콘을 띄울 때).</summary>
+    public List<AugmentData> LockRandomData(int count)
+    {
+        var candidates = runners.FindAll(IsLockable);
+        var result = new List<AugmentData>();
+
+        for (int i = 0; i < count && candidates.Count > 0; i++)
+        {
+            int pick = Random.Range(0, candidates.Count);
+            AugmentRunner r = candidates[pick];
+            candidates.RemoveAt(pick);
+
+            locked.Add(r);
+            r.Locked = true;
+            result.Add(r.Instance.Data);
+        }
+
+        return result;
+    }
+
+    /// <summary>잠긴 증강을 전부 푼다. 푼 개수를 돌려준다.</summary>
+    public int UnlockAll()
+    {
+        int n = locked.Count;
+        foreach (AugmentRunner r in locked) if (r != null) r.Locked = false;
+        locked.Clear();
+        return n;
     }
 
     public AugmentRunner Grant(AugmentData data, int level = 1)

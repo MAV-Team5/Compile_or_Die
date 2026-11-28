@@ -22,6 +22,7 @@ public class AugmentHudSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 
     // 매 프레임 ToString() 하면 초당 수십 개 문자열이 GC로 간다
     int shownLevel = -1;
+    bool shownLocked;
 
     void Awake()
     {
@@ -77,6 +78,26 @@ public class AugmentHudSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitH
         TriggerModule trigger = inst.Build.Trigger;
 
         float progress = trigger != null ? trigger.Progress(inst) : 1f;
+
+        // 랜섬웨어에 암호화된 칸 — 붉게 가리고 레벨 자리에 LOCK. 쿨타임이 안 도는 이유가 한눈에 보여야 한다
+        if (runner.Locked)
+        {
+            cooldownFill.fillAmount = 1f;
+            float pulse = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 8f);
+            icon.color = new Color(1f, 0.25f, 0.3f, 0.35f + 0.25f * pulse);
+            if (!shownLocked) { levelText.text = "LOCK"; levelText.color = new Color(1f, 0.3f, 0.35f); }
+            shownLocked = true;
+            UpdateFlash();
+            return;
+        }
+        if (shownLocked)
+        {
+            shownLocked = false;
+            icon.color = Color.white;
+            levelText.color = Color.white;
+            shownLevel = -1;   // 레벨 숫자를 다시 쓰게
+            flashRemain = flashDuration * 2f;   // 풀린 순간 한 번 튄다
+        }
 
         cooldownFill.fillAmount = 1f - progress;
 
