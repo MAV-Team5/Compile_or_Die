@@ -168,8 +168,9 @@ MonoBehaviour:
           vfx: {fileID: 0}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 8300000, guid: c09cd03b15fe41045ae6b13b368e48cb, type: 3}
-          sfxVolume: 0.2
+          sfx: {fileID: 8300000, guid: 87a1772f7e4e41dfb2f4f67476a03e6e, type: 3}
+          sfxVolume: 0.7
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1
@@ -212,8 +213,9 @@ MonoBehaviour:
           vfx: {fileID: 0}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 0}
-          sfxVolume: 1
+          sfx: {fileID: 8300000, guid: 87a1772f7e4e41dfb2f4f67476a03e6e, type: 3}
+          sfxVolume: 0.7
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1
@@ -257,6 +259,7 @@ MonoBehaviour:
           scaleWithRange: 1
           sfx: {fileID: 8300000, guid: 685f7aac758d0d2468e10bf6e9f1d30f, type: 3}
           sfxVolume: 0.2
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1
@@ -310,8 +313,9 @@ MonoBehaviour:
           vfx: {fileID: 6824073935605403827, guid: e8a9423f0e21a4504b6ebb1dff3e8724, type: 3}
           vfxScale: 0
           scaleWithRange: 0
-          sfx: {fileID: 0}
-          sfxVolume: 1
+          sfx: {fileID: 8300000, guid: 87a1772f7e4e41dfb2f4f67476a03e6e, type: 3}
+          sfxVolume: 0.7
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1

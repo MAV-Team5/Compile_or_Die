@@ -127,8 +127,9 @@ MonoBehaviour:
           vfx: {fileID: 0}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 0}
-          sfxVolume: 1
+          sfx: {fileID: 8300000, guid: b056a2fbb51b48ffbbf9de6e7e12bde9, type: 3}
+          sfxVolume: 0.55
+          sfxTier: 0
           attachToSource: 0
           motionParameter: 
           motionValue: 1

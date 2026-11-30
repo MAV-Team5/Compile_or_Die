@@ -85,7 +85,7 @@ public class ItemPickup : MonoBehaviour
         InstantItem.Apply(item);
 
         pickupFx.PlayAt(transform.position);
-        SfxPlayer.PlayAny(pickupClips, pickupVolume);
+        SfxPlayer.PlayAny(pickupClips, pickupVolume, 0f, SfxTier.Priority);
 
         gameObject.SetActive(false);
     }

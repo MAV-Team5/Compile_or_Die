@@ -50,6 +50,9 @@ public class RangedCaster : MonoBehaviour
     [Tooltip("Peak tint color blended in during charge pulse.")]
     public Color chargePulseColor = new(1f, 0.72f, 0.55f, 1f);
 
+    [Header("Audio")]
+    [SerializeField] AudioClip[] shootClips;
+
     Enemy enemy;
     SpriteRenderer spriter;
 
@@ -310,5 +313,7 @@ public class RangedCaster : MonoBehaviour
 
         if (go != null && go.TryGetComponent(out SemicolonProjectile projectile))
             projectile.Launch(targetPosition);
+
+        SfxPlayer.PlayAny(shootClips, 0.8f, 0.08f, SfxTier.Combat);
     }
 }

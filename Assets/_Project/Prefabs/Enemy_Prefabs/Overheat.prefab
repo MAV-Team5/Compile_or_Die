@@ -219,6 +219,10 @@ MonoBehaviour:
     attachToSource: 0
     motionParameter: 
     motionValue: 1
+  beepClips:
+  - {fileID: 8300000, guid: d0b800138d184f4d85acf262c26f65fb, type: 3}
+  - {fileID: 8300000, guid: 06966bf1b6f0455da725d63c0f0b5bd5, type: 3}
+  blastClip: {fileID: 8300000, guid: 71f5d1973b094bed96fc078eaa060109, type: 3}
 --- !u!1 &100001
 GameObject:
   m_ObjectHideFlags: 0

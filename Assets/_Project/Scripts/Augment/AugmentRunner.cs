@@ -19,6 +19,9 @@ public class AugmentRunner : MonoBehaviour
 
     public AugmentInstance Instance { get; private set; }
 
+    /// <summary>랜섬웨어 보스에게 암호화(잠금)됐는가. AugmentManager 가 켜고 끈다. HUD 가 읽어 자물쇠를 그린다.</summary>
+    public bool Locked { get; internal set; }
+
     bool wasReady;
 
     /// <summary>월드에 떨어져 나온 러너는 스스로 돈다. 관리자 목록에 없기 때문이다.</summary>

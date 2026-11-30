@@ -42,8 +42,13 @@ MonoBehaviour:
     attachToSource: 0
     motionParameter: 
     motionValue: 1
-  deathClips: []
-  deathVolume: 0.5
+  deathClips:
+  - {fileID: 8300000, guid: 380646074dc24d96a5df3c49a8707adb, type: 3}
+  - {fileID: 8300000, guid: 7e4a57e7eb9f45198a1a9f712a822859, type: 3}
+  - {fileID: 8300000, guid: 18f7896aebb3437dab3302bf7b5ecbc0, type: 3}
+  - {fileID: 8300000, guid: 0122e848c5e0433496c2af8e99aec182, type: 3}
+  deathVolume: 0.55
+  deathTier: 0
   deathInterval: 0.08
   bits: 1
   countsAsKill: 1

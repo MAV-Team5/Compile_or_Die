@@ -264,6 +264,26 @@ public class Spawner : MonoBehaviour
     }
 
     /// <summary>
+    /// 맵에 남은 적을 <b>전부</b> 걷는다 — 잡몹뿐 아니라 엘리트(블루스크린·데드락·트로이 목마)·설치형(DATA_BOX 등)까지.
+    /// 웨이브가 낸 것 말고(분열·소환 등) 따로 생긴 적도 씬에서 찾아 걷는다. <paramref name="keep"/> 은 남긴다(보스 자신).
+    /// 잡은 게 아니라 치운 것이라 보상은 없다 — <see cref="ClearMinions"/> 와 같다.
+    /// </summary>
+    /// <returns>걷어낸 수.</returns>
+    public int ClearAllEnemies(GameObject keep)
+    {
+        int n = 0;
+        foreach (Enemy e in FindObjectsByType<Enemy>(FindObjectsSortMode.None))
+        {
+            if (e == null || e.gameObject == keep || !e.gameObject.activeInHierarchy) continue;
+            e.gameObject.SetActive(false);
+            n++;
+        }
+
+        alive.RemoveAll(t => t == null || !t.gameObject.activeInHierarchy);
+        return n;
+    }
+
+    /// <summary>
     /// 한 자리에 무리를 지어 내보낸다(보스전 "버그 소환"). 동시 생존 상한은 무시한다 — 기믹이라 반드시 나와야 한다.
     /// 어떤 적이 나올지는 지금 시각에 돌던(혹은 마지막으로 돌았던) 움직이는 웨이브 중에서 고른다.
     /// 그 웨이브 번호로 새겨 두므로 잡으면 그 웨이브의 경험치가 떨어진다.

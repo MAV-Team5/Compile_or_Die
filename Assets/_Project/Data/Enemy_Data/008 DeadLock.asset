@@ -30,9 +30,13 @@ MonoBehaviour:
   killLog: 1
   deathState: 
   deathDuration: 0
-  deathClips: []
-  deathVolume: 0.5
-  deathInterval: 0
+  deathClips:
+  - {fileID: 8300000, guid: 22d872254a3b4eea95e1ee18f28bbe5f, type: 3}
+  - {fileID: 8300000, guid: 387755182562416ebaa1f67746146440, type: 3}
+  - {fileID: 8300000, guid: 3233520f293347c18926f483831b2305, type: 3}
+  deathVolume: 0.85
+  deathTier: 2
+  deathInterval: 0.03
   bits: 3
   countsAsKill: 1
   dropTable: []

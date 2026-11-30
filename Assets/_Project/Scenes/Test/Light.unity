@@ -4103,6 +4103,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 74536d6c5d03636419570e84bbeb9607, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player
+  dashClip: {fileID: 8300000, guid: c4db68e3b51f77441a26dcea725630ea, type: 3}
+  dashVolume: 0.65
 --- !u!70 &836142189
 CapsuleCollider2D:
   m_ObjectHideFlags: 0
@@ -7083,6 +7085,7 @@ MonoBehaviour:
   tintColor: {r: 0, g: 0.1, b: 0.6, a: 0.35}
   flickerSpeed: 6
   message: REBOOTING...
+  glitchClip: {fileID: 8300000, guid: c9a1059cd25d0d54d84ce573b3696cfd, type: 3}
 --- !u!1 &1417035339
 GameObject:
   m_ObjectHideFlags: 0

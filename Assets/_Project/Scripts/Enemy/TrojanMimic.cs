@@ -1,15 +1,16 @@
 using UnityEngine;
 
 /// <summary>
-/// 트로이 목마(Trojan)의 의태와 돌진 기믹. 프리팹에 붙인다.
+/// 트로이 목마(Trojan)의 의태·돌진·페이로드 방출 기믹. 프리팹에 붙인다.
 ///
 /// <code>
 ///   Disguised  DATA_BOX 상자처럼 정지 · 플레이어가 반경 안으로 들어오거나 피격되면 발동
 ///   Revealing  짧은 변신 예고(텔레그래프) 후 본모습 공개
+///   Dashing    플레이어 방향으로 고속 돌진 후 페이로드(DDoS 봇) 방출
 ///   Active     본체 추격 + 초기 돌진 가속
 /// </code>
 ///
-/// 풀에서 재사용되므로 <see cref="OnEnable"/> 에서 상태를 반드시 초기화한다.
+/// 풀에서 재사용되므로 <see cref="OnEnable"/> / <see cref="OnDisable"/> 에서 상태를 반드시 초기화한다.
 /// </summary>
 [RequireComponent(typeof(Enemy))]
 public class TrojanMimic : MonoBehaviour
@@ -18,6 +19,7 @@ public class TrojanMimic : MonoBehaviour
     {
         Disguised,
         Revealing,
+        Dashing,
         Active
     }
 
@@ -42,6 +44,17 @@ public class TrojanMimic : MonoBehaviour
     [Header("연출 (선택)")]
     [Fx("변신 발동", "본체")] public FxGroup revealFx = new();
 
+    [Header("Audio")]
+    [SerializeField] AudioClip revealClip;
+    [SerializeField] AudioClip dashClip;
+
+    [Header("페이로드 (돌진 & DDoS 방출)")]
+    [SerializeField] EnemyData payloadEnemy;
+    [Min(1)] [SerializeField] int payloadCount = 4;
+    [SerializeField] float payloadRadius = 1.2f;
+    [SerializeField] float dashSpeed = 11f;
+    [SerializeField] float dashDuration = 0.65f;
+
     static readonly Color TelegraphTint = new Color(1f, 0.55f, 0.75f, 1f);
 
     Enemy body;
@@ -51,7 +64,10 @@ public class TrojanMimic : MonoBehaviour
 
     State state;
     float stateTimer;
+    float dashTimer;
+    Vector2 dashDir;
     float chargeRemain;
+    bool payloadSpawned;
 
     void Awake()
     {
@@ -67,7 +83,10 @@ public class TrojanMimic : MonoBehaviour
     {
         state = State.Disguised;
         stateTimer = 0f;
+        dashTimer = 0f;
+        dashDir = Vector2.zero;
         chargeRemain = 0f;
+        payloadSpawned = false;
 
         if (body != null) body.movementLocked = true;
         if (spriter != null) spriter.color = Color.white;
@@ -80,6 +99,8 @@ public class TrojanMimic : MonoBehaviour
         if (body == null || !body.IsAlive)
         {
             if (spriter != null) spriter.color = Color.white;
+            if (state == State.Dashing || state == State.Active)
+                SpawnPayload();
             return;
         }
 
@@ -102,6 +123,13 @@ public class TrojanMimic : MonoBehaviour
                 }
 
                 if (stateTimer <= 0f)
+                    BeginDash();
+                break;
+
+            case State.Dashing:
+                body.movementLocked = true;
+                dashTimer -= Time.deltaTime;
+                if (dashTimer <= 0f)
                     BeginActive();
                 break;
 
@@ -115,8 +143,17 @@ public class TrojanMimic : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (body == null || !body.IsAlive || rigid == null) return;
+
+        if (state == State.Dashing)
+        {
+            if (dashDir.sqrMagnitude > 0.0001f && dashSpeed > 0f)
+                rigid.MovePosition(rigid.position + dashDir * (dashSpeed * Time.fixedDeltaTime));
+            return;
+        }
+
         if (state != State.Active || chargeRemain <= 0f || chargeBonusSpeed <= 0f) return;
-        if (body == null || !body.IsAlive || body.target == null || rigid == null) return;
+        if (body.target == null) return;
 
         Vector2 delta = body.target.position - rigid.position;
         if (delta.sqrMagnitude < 0.0001f) return;
@@ -144,6 +181,29 @@ public class TrojanMimic : MonoBehaviour
             anim.SetBool(revealedParameter, true);
 
         revealFx.PlayAt(transform.position, default, 0f, transform);
+        SfxPlayer.Play(revealClip, 0.9f, 0.05f, SfxTier.Hazard);
+    }
+
+    void BeginDash()
+    {
+        state = State.Dashing;
+        dashTimer = dashDuration;
+        body.movementLocked = true;
+
+        if (spriter != null) spriter.color = Color.white;
+
+        SfxPlayer.Play(dashClip, 0.95f, 0.05f, SfxTier.Hazard);
+
+        Vector2 pos = rigid != null ? rigid.position : (Vector2)transform.position;
+        if (body.target != null)
+        {
+            Vector2 delta = body.target.position - pos;
+            dashDir = delta.sqrMagnitude > 0.0001f ? delta.normalized : Vector2.right;
+        }
+        else
+        {
+            dashDir = Vector2.right;
+        }
     }
 
     void BeginActive()
@@ -155,8 +215,43 @@ public class TrojanMimic : MonoBehaviour
         if (spriter != null) spriter.color = Color.white;
     }
 
+    void SpawnPayload()
+    {
+        if (payloadSpawned) return;
+        payloadSpawned = true;
+
+        if (payloadEnemy == null || payloadEnemy.prefab == null) return;
+
+        Vector2 origin = rigid != null ? rigid.position : (Vector2)transform.position;
+        float angleStep = Mathf.PI * 2f / payloadCount;
+        float baseAngle = Random.Range(0f, Mathf.PI * 2f);
+
+        for (int i = 0; i < payloadCount; i++)
+        {
+            float angle = baseAngle + angleStep * i;
+            Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            Vector2 spawnPos = origin + dir * payloadRadius;
+
+            GameObject go = PooledSpawner.Spawn(payloadEnemy.prefab, spawnPos, PoolType.Enemy);
+            if (go == null) continue;
+
+            if (go.TryGetComponent(out Enemy enemy))
+            {
+                enemy.Init(payloadEnemy, EnemyScale.Of(1, 1, 1, 1));
+                enemy.Displace(dir * 0.4f, 0.15f);
+            }
+        }
+    }
+
     void OnDisable()
     {
+        state = State.Disguised;
+        stateTimer = 0f;
+        dashTimer = 0f;
+        dashDir = Vector2.zero;
+        chargeRemain = 0f;
+        payloadSpawned = false;
+
         if (body != null) body.movementLocked = false;
         if (spriter != null) spriter.color = Color.white;
     }

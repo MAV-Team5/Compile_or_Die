@@ -1,0 +1,431 @@
+"""Rebuild Boss_01_Ransomware V3 from the Figma CSS (4px cells) and derive the phase-2 sprite."""
+import sys
+from PIL import Image
+
+PAL = {
+    "O": (6, 9, 15, 255),        # #06090F outline
+    "P": (255, 61, 127, 255),    # #FF3D7F hood/cloak
+    "D": (94, 18, 50, 255),      # #5E1232 dark
+    "C": (34, 240, 255, 255),    # #22F0FF cyan
+    "Y": (255, 225, 77, 255),    # #FFE14D lock
+}
+
+# y: [(x, w, color)] in cell units — cell = (css - 1) / 4
+R = {}
+def row(y, *runs): R[y] = list(runs)
+def same(y, src): R[y] = list(R[src])
+
+row(12, (51,1,"O"))
+row(13, (47,4,"O"), (51,1,"P"), (52,4,"O"))
+row(14, (45,2,"O"), (47,9,"P"), (56,2,"O"))
+row(15, (43,2,"O"), (45,13,"P"), (58,2,"O"))
+row(16, (42,1,"O"), (43,17,"P"), (60,1,"O"))
+row(17, (41,1,"O"), (42,19,"P"), (61,1,"O"))
+row(18, (40,1,"O"), (41,10,"P"), (51,1,"D"), (52,10,"P"), (62,1,"O"))
+row(19, (40,1,"O"), (41,7,"P"), (48,7,"D"), (55,7,"P"), (62,1,"O"))
+row(20, (39,1,"O"), (40,6,"P"), (46,11,"D"), (57,6,"P"), (63,1,"O"))
+row(21, (39,1,"O"), (40,5,"P"), (45,13,"D"), (58,5,"P"), (63,1,"O"))
+same(22, 21)
+row(23, (27,5,"O"), (39,1,"O"), (40,5,"P"), (45,1,"D"), (46,3,"C"), (49,4,"D"), (53,3,"C"), (56,2,"D"), (58,5,"P"), (63,1,"O"), (70,5,"O"))
+row(24, (26,1,"O"), (27,5,"C"), (32,1,"O"), (38,1,"O"), (39,5,"P"), (44,2,"D"), (46,3,"C"), (49,4,"D"), (53,3,"C"), (56,3,"D"), (59,5,"P"), (64,1,"O"), (69,1,"O"), (70,5,"C"), (75,1,"O"))
+row(25, (26,1,"O"), (27,5,"C"), (32,1,"O"), (39,1,"O"), (40,5,"P"), (45,1,"D"), (46,3,"C"), (49,4,"D"), (53,3,"C"), (56,2,"D"), (58,5,"P"), (63,1,"O"), (69,1,"O"), (70,5,"C"), (75,1,"O"))
+row(26, (26,1,"O"), (27,5,"C"), (32,1,"O"), (39,1,"O"), (40,5,"P"), (45,13,"D"), (58,5,"P"), (63,1,"O"), (69,1,"O"), (70,5,"C"), (75,1,"O"))
+row(27, (26,1,"O"), (27,5,"C"), (32,1,"O"), (37,3,"O"), (40,5,"P"), (45,13,"D"), (58,5,"P"), (63,2,"O"), (69,1,"O"), (70,5,"C"), (75,1,"O"))
+row(28, (26,1,"O"), (27,5,"C"), (32,1,"O"), (36,1,"O"), (37,3,"D"), (40,6,"P"), (46,11,"D"), (57,5,"P"), (62,3,"D"), (65,1,"O"), (69,1,"O"), (70,5,"C"), (75,1,"O"))
+row(29, (26,1,"O"), (27,5,"C"), (32,1,"O"), (36,1,"O"), (37,3,"D"), (40,8,"P"), (48,7,"D"), (55,7,"P"), (62,3,"D"), (65,1,"O"), (69,1,"O"), (70,5,"C"), (75,1,"O"))
+row(30, (26,1,"O"), (27,5,"C"), (32,1,"O"), (36,1,"O"), (37,3,"D"), (40,11,"P"), (51,1,"D"), (52,10,"P"), (62,3,"D"), (65,1,"O"), (69,1,"O"), (70,5,"C"), (75,1,"O"))
+row(31, (27,5,"O"), (36,1,"O"), (37,3,"D"), (40,6,"P"), (46,10,"Y"), (56,6,"P"), (62,3,"D"), (65,1,"O"), (70,5,"O"))
+row(32, (36,1,"O"), (37,3,"D"), (40,6,"P"), (46,2,"Y"), (48,6,"D"), (54,2,"Y"), (56,6,"P"), (62,3,"D"), (65,1,"O"))
+same(33, 32); same(34, 32)
+row(35, (36,1,"O"), (37,3,"D"), (40,4,"P"), (44,14,"Y"), (58,4,"P"), (62,3,"D"), (65,1,"O"))
+same(36, 35); same(37, 35); same(38, 35)
+row(39, (36,1,"O"), (37,3,"D"), (40,4,"P"), (44,7,"Y"), (51,1,"D"), (52,6,"Y"), (58,4,"P"), (62,3,"D"), (65,1,"O"))
+row(40, (36,1,"O"), (37,3,"D"), (40,4,"P"), (44,6,"Y"), (50,4,"D"), (54,4,"Y"), (58,4,"P"), (62,3,"D"), (65,1,"O"))
+row(41, (36,1,"O"), (37,3,"D"), (40,4,"P"), (44,5,"Y"), (49,1,"D"), (50,1,"Y"), (51,1,"D"), (52,6,"Y"), (58,4,"P"), (62,3,"D"), (65,1,"O"))
+row(42, (36,1,"O"), (37,3,"D"), (40,4,"P"), (44,6,"Y"), (50,3,"D"), (53,5,"Y"), (58,4,"P"), (62,3,"D"), (65,1,"O"))
+row(43, (29,5,"O"), (36,1,"O"), (37,3,"D"), (40,4,"P"), (44,7,"Y"), (51,1,"D"), (52,1,"Y"), (53,1,"D"), (54,4,"Y"), (58,4,"P"), (62,3,"D"), (65,1,"O"), (68,5,"O"))
+row(44, (28,1,"O"), (29,5,"C"), (34,1,"O"), (36,1,"O"), (37,3,"D"), (40,4,"P"), (44,5,"Y"), (49,4,"D"), (53,5,"Y"), (58,4,"P"), (62,3,"D"), (65,1,"O"), (67,1,"O"), (68,5,"C"), (73,1,"O"))
+row(45, (28,1,"O"), (29,5,"C"), (34,1,"O"), (36,1,"O"), (37,3,"D"), (40,4,"P"), (44,7,"Y"), (51,1,"D"), (52,6,"Y"), (58,4,"P"), (62,3,"D"), (65,1,"O"), (67,1,"O"), (68,5,"C"), (73,1,"O"))
+row(46, (28,1,"O"), (29,5,"C"), (34,1,"O"), (36,1,"O"), (37,3,"D"), (40,4,"P"), (44,14,"Y"), (58,4,"P"), (62,3,"D"), (65,1,"O"), (67,1,"O"), (68,5,"C"), (73,1,"O"))
+same(47, 46); same(48, 46)
+row(49, (28,1,"O"), (29,5,"C"), (34,1,"O"), (36,1,"O"), (37,3,"D"), (40,22,"P"), (62,3,"D"), (65,1,"O"), (67,1,"O"), (68,5,"C"), (73,1,"O"))
+row(50, (29,5,"O"), (36,1,"O"), (37,3,"D"), (40,22,"P"), (62,3,"D"), (65,1,"O"), (68,5,"O"))
+row(51, (36,1,"O"), (37,3,"D"), (40,22,"P"), (62,3,"D"), (65,1,"O"))
+for y in range(52, 56): row(y, (36,1,"O"), (37,28,"D"), (65,1,"O"))
+row(56, (36,1,"O"), (37,5,"D"), (42,4,"O"), (46,10,"D"), (56,4,"O"), (60,5,"D"), (65,1,"O"))
+for y in range(57, 61): row(y, (36,1,"O"), (37,5,"D"), (42,1,"O"), (45,1,"O"), (46,10,"D"), (56,1,"O"), (59,1,"O"), (60,5,"D"), (65,1,"O"))
+row(61, (37,5,"O"), (45,1,"O"), (46,10,"D"), (56,1,"O"), (60,5,"O"))
+row(62, (46,10,"O"))
+
+X0, Y0 = 26, 12          # sprite bounds in cell space
+SIZE = 64
+OX, OY = (SIZE - 51) // 2, (SIZE - 51) // 2 + 2
+
+def grid():
+    g = {}
+    for y, runs in R.items():
+        for x, w, c in runs:
+            for i in range(w):
+                g[(x + i, y)] = c
+    return g
+
+def render(g, colors):
+    img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    for (x, y), c in g.items():
+        img.putpixel((x - X0 + OX, y - Y0 + OY), colors[c] if isinstance(c, str) else c)
+    return img
+
+# ── phase 2 ───────────────────────────────────────────────
+import math, os
+
+HAIR = (36, 34, 52, 255)        # 검은 머리(배경에 안 묻히게 남색 기운)
+HAIR_MID = (58, 58, 86, 255)    # 머리결
+HAIR_HI = (112, 118, 160, 255)  # 윤기
+EYE = (255, 42, 58, 255)        # 빛나는 붉은 눈
+EYE_HOT = (255, 120, 120, 255)  # 눈이 세게 빛날 때
+EYE_HI = (255, 236, 240, 255)   # 눈 반짝임
+SHARD = (255, 40, 70, 255)
+WHITE = (255, 255, 255, 255)
+NOISE = [(255, 61, 127, 255), (34, 240, 255, 255), (255, 255, 255, 255), (6, 9, 15, 255)]
+
+FACE_ROWS = {18: (51, 51), 19: (48, 54), 20: (46, 56), 21: (45, 57), 22: (45, 57), 23: (45, 57),
+             24: (44, 58), 25: (45, 57), 26: (45, 57), 27: (45, 57), 28: (46, 56), 29: (48, 54)}
+
+def is_shard(x, y):
+    return x < 36 or x > 66
+
+def phase2(g):
+    """1페이즈 얼굴(둥근 얼굴·네모 눈)은 그대로, 후드 자리에 더벅머리."""
+    g = dict(g)
+
+    # 1) 후드(분홍·외곽선)를 걷는다. 얼굴(D)과 떠 있는 조각은 남긴다
+    for (x, y), c in list(g.items()):
+        if y <= 30 and 36 <= x <= 66 and c in ("P", "O"):
+            del g[(x, y)]
+    for y, (a, b) in FACE_ROWS.items():
+        for x in range(a, b + 1): g[(x, y)] = "D"
+
+    # 2) 벗은 후드가 어깨에 걸쳐 있다
+    for x in range(39, 64): g[(x, 30)] = "P"
+    for x in range(47, 56): g[(x, 30)] = "D"
+
+    # 3) 더벅머리 — 머리에 붙은 덩어리 + 사방으로 삐친 끝. 동그랗지 않게 윤곽을 들쭉날쭉하게
+    mop = {14: (45, 57), 15: (43, 59), 16: (42, 60), 17: (41, 61), 18: (41, 61),
+           19: (41, 61), 20: (41, 61), 21: (41, 61)}
+    for y, (a, b) in mop.items():
+        for x in range(a, b + 1): g[(x, y)] = HAIR
+    # 정수리 삐침
+    for p in [(45, 13), (46, 12), (48, 13), (50, 12), (51, 11), (52, 12), (54, 13), (56, 12), (57, 13)]:
+        g[p] = HAIR
+    # 옆으로 뻗친 삐침
+    for p in [(40, 16), (39, 15), (40, 19), (39, 20), (62, 16), (63, 15), (62, 19), (63, 20)]:
+        g[p] = HAIR
+    # 옆머리 — 귀 옆으로 짧게, 끝이 갈라진다
+    for y in (22, 23, 24):
+        for x in (42, 43, 44) if y < 24 else (42, 44):
+            g[(x, y)] = HAIR
+        for x in (58, 59, 60) if y < 24 else (58, 60):
+            g[(x, y)] = HAIR
+    g[(42, 25)] = HAIR; g[(60, 25)] = HAIR
+    # 앞머리 — 눈 위로 제멋대로 내려온 가닥들
+    for x in (45, 46, 48, 49, 52, 54, 55, 57):
+        g[(x, 22)] = HAIR
+    for x in (46, 49, 54):
+        g[(x, 23)] = HAIR if not (46 <= x <= 48 or 53 <= x <= 55) else g[(x, 23)]
+    # 4) 머리결 · 윤기 — 둥근 띠 대신 가닥 방향으로
+    for p in [(44, 17), (45, 18), (46, 19), (49, 16), (50, 17), (55, 17), (56, 18), (58, 19)]:
+        g[p] = HAIR_MID
+    for p in [(46, 15), (47, 15), (47, 16), (52, 14), (53, 15)]:
+        g[p] = HAIR_HI
+
+    # 5) 눈 — 1페이즈와 같은 네모 눈, 색만 붉게 + 반짝임
+    for ex in (46, 53):
+        for dx in range(3):
+            for dy in range(3):
+                g[(ex + dx, 23 + dy)] = EYE
+    g[(46, 23)] = EYE_HI; g[(53, 23)] = EYE_HI
+
+    outline(g)
+
+    # 6) 떠다니는 데이터 조각은 붉게, 자물쇠엔 가는 금
+    for k, c in list(g.items()):
+        if c == "C": g[k] = SHARD
+    for p in [(46, 35), (46, 36), (47, 37), (47, 38), (46, 39), (45, 40), (46, 41), (47, 42), (47, 43), (46, 44)]:
+        if g.get(p) == "Y": g[p] = "D"
+    return g
+
+def outline(g):
+    """머리 높이에서 투명과 맞닿은 칸에 외곽선 한 겹."""
+    filled = set(g)
+    for (x, y) in list(g):
+        if y > 31 or is_shard(x, y): continue
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n = (x + dx, y + dy)
+            if n not in filled and n[1] <= 31 and not is_shard(*n):
+                g[n] = "O"; filled.add(n)
+
+# ── 애니메이션 프레임 ─────────────────────────────────────
+
+def bob_shards(g, top_dy, bottom_dy):
+    """떠 있는 조각 4개를 위아래로 띄운다. 위 두 개와 아래 두 개는 엇갈려 움직인다."""
+    out = {k: v for k, v in g.items() if not is_shard(*k)}
+    for (x, y), c in g.items():
+        if not is_shard(x, y): continue
+        dy = top_dy if y < 33 else bottom_dy
+        out[(x, y + dy)] = c
+    return out
+
+def set_eyes(g, color, sparkle=True):
+    g = dict(g)
+    for ex in (46, 53):
+        for dx in range(3):
+            for dy in range(3):
+                g[(ex + dx, 23 + dy)] = color
+        if sparkle: g[(ex, 23)] = EYE_HI
+    return g
+
+def blink(g):
+    """눈 감기 — 가운데 한 줄만 남긴다."""
+    g = dict(g)
+    for ex in (46, 53):
+        for dx in range(3):
+            g[(ex + dx, 23)] = "D"; g[(ex + dx, 25)] = "D"
+    return g
+
+def glitch_rows(g, rows, shift):
+    """지지직 — 몇 줄을 옆으로 밀어낸다."""
+    out = {k: v for k, v in g.items() if k[1] not in rows}
+    for (x, y), c in g.items():
+        if y in rows: out[(x + shift, y)] = c
+    return out
+
+BOB = [0, -1, -1, 0, 0, 1, 1, 0]   # 8프레임 사인 근사
+
+def idle_p1(g1):
+    frames = []
+    for i in range(8):
+        f = bob_shards(g1, BOB[i], -BOB[i])
+        if i == 6: f = blink(f)     # 한 바퀴에 한 번 깜빡
+        frames.append(f)
+    return frames
+
+def idle_p2(g2):
+    frames = []
+    for i in range(8):
+        # 2페이즈는 조각이 더 크게 흔들린다
+        f = bob_shards(g2, BOB[i] * 2, -BOB[i] * 2)
+        hot = i in (2, 3, 6, 7)
+        f = set_eyes(f, EYE_HOT if hot else EYE, sparkle=not hot)
+        # 머리 삐침이 살랑
+        if i in (2, 3):
+            for p in [(51, 11), (46, 12), (56, 12)]: f.pop(p, None)
+            for p in [(52, 11), (47, 12), (57, 12)]: f[p] = HAIR
+        if i == 5: f = glitch_rows(f, {34, 35, 41}, 1)   # 가끔 지지직
+        frames.append(f)
+    return frames
+
+def transition(g1, g2):
+    """후드를 벗는 4프레임 — 지지직 → 노이즈 → 하얀 번쩍 → 2페이즈."""
+    import random
+    rnd = random.Random(7)
+    f0 = glitch_rows(g1, {14, 15, 22, 23, 38}, 2)
+    f1 = dict(g2)
+    for (x, y), c in g1.items():   # 머리 자리에 후드 노이즈가 남는다
+        if y <= 29 and not is_shard(x, y) and c == "P" and rnd.random() < 0.55:
+            f1[(x, y)] = rnd.choice(NOISE)
+    f1 = glitch_rows(f1, {17, 26}, -2)
+    f2 = {k: (WHITE if not is_shard(*k) and v in ("O",) and k[1] <= 31 else v) for k, v in g2.items()}
+    f2 = set_eyes(f2, WHITE, sparkle=False)
+    return [f0, f1, f2, dict(g2)]
+
+# ── 탄 (12×12) ────────────────────────────────────────────
+
+BULLET = 12
+GOLD, GOLD_HI, GOLD_DK = (255, 225, 77, 255), (255, 248, 190, 255), (196, 140, 30, 255)
+DARK, OUT = (94, 18, 50, 255), (6, 9, 15, 255)
+
+def outline_img(img):
+    w, h = img.size
+    px = img.load()
+    add = []
+    for y in range(h):
+        for x in range(w):
+            if px[x, y][3]: continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < w and 0 <= ny < h and px[nx, ny][3] and px[nx, ny] != OUT:
+                    add.append((x, y)); break
+    for q in add: px[q] = OUT
+    return img
+
+DOLLAR = [(6, 2), (5, 3), (6, 3), (7, 3), (5, 4), (5, 5), (6, 5), (7, 5), (7, 6), (5, 7), (6, 7), (7, 7), (6, 8)]
+
+def coin(width):
+    """$ 동전. width 로 회전(옆으로 눕는) 모습을 낸다."""
+    img = Image.new("RGBA", (BULLET, BULLET), (0, 0, 0, 0))
+    cx, cy, r = 6.0, 5.5, 4.6
+    for y in range(BULLET):
+        for x in range(BULLET):
+            dx = (x - cx + 0.5) / max(0.2, width); dy = (y - cy)
+            if math.hypot(dx, dy) <= r: img.putpixel((x, y), GOLD)
+    if width > 0.9:
+        for q in DOLLAR: img.putpixel(q, DARK)
+        for q in [(3, 3), (3, 4), (4, 2)]:
+            if img.getpixel(q) == GOLD: img.putpixel(q, GOLD_HI)
+    elif width > 0.5:
+        for q in [(6, 2), (6, 3), (5, 4), (6, 5), (6, 6), (6, 7), (6, 8)]:
+            if img.getpixel(q)[3]: img.putpixel(q, DARK)
+    else:
+        for y in range(1, 11):
+            if img.getpixel((6, y))[3]: img.putpixel((6, y), GOLD_DK)
+    return outline_img(img)
+
+def padlock(glint):
+    img = Image.new("RGBA", (BULLET, BULLET), (0, 0, 0, 0))
+    def put(x, y, c): img.putpixel((x, y), c)
+    for q in [(5, 1), (6, 1), (4, 2), (7, 2), (4, 3), (7, 3), (4, 4), (7, 4)]:   # 둥근 고리
+        put(*q, GOLD_DK)
+    for y in range(5, 10):                                                     # 몸통
+        for x in range(3, 9):
+            put(x, y, GOLD)
+    for q in [(5, 6), (6, 6), (5, 7), (6, 7), (6, 8)]:                         # 열쇠 구멍
+        put(*q, DARK)
+    if glint:
+        for q in [(3, 5), (4, 5), (3, 6)]: put(*q, GOLD_HI)
+    return outline_img(img)
+
+
+# ── 그로기(기절) ───────────────────────────────────────────
+STAR = (255, 230, 90, 255)
+STAR_HI = (255, 255, 220, 255)
+DIZZY = (235, 235, 255, 255)
+DROOP = (90, 92, 112, 255)
+
+def dizzy_eyes(g):
+    """네모 눈 → X 눈."""
+    g = dict(g)
+    for ex in (46, 53):
+        for dx in range(3):
+            for dy in range(3):
+                g[(ex + dx, 23 + dy)] = "D"
+        for dx, dy in [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2)]:
+            g[(ex + dx, 23 + dy)] = DIZZY
+    return g
+
+def droop_shards(g):
+    """떠 있던 조각이 힘없이 내려앉고 빛을 잃는다."""
+    out = {k: v for k, v in g.items() if not is_shard(*k)}
+    for (x, y), c in g.items():
+        if not is_shard(x, y): continue
+        out[(x, y + 3)] = c if c == "O" or c == OUT else DROOP
+    return out
+
+def wobble_head(g, dx):
+    """머리(목 위)만 좌우로 흔들린다 — 어질어질."""
+    if dx == 0: return dict(g)
+    out = {k: v for k, v in g.items() if k[1] > 29 or is_shard(*k)}
+    for (x, y), c in g.items():
+        if y <= 29 and not is_shard(x, y):
+            out[(x + dx, y)] = c
+    return out
+
+def stars(g, i, n):
+    """머리 위로 별 세 개가 돈다."""
+    g = dict(g)
+    for k in range(3):
+        a = 2 * math.pi * (i / n + k / 3)
+        cx = int(round(51 + math.cos(a) * 11))
+        cy = int(round(10 + math.sin(a) * 2.5))
+        front = math.sin(a) >= 0
+        col = STAR_HI if front else STAR
+        for dx, dy in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]:
+            g[(cx + dx, cy + dy)] = col
+    return g
+
+WOBBLE = [0, 1, 1, 0, -1, -1]
+
+def groggy(g):
+    base = droop_shards(dizzy_eyes(g))
+    return [stars(wobble_head(base, WOBBLE[i]), i, 6) for i in range(6)]
+
+# ── 회복 패치(맵 구조물) 24×24 ─────────────────────────────
+HEAL = 24
+H_DARK, H_EDGE, H_EDGE_HI = (16, 52, 44, 255), (60, 235, 130, 255), (170, 255, 200, 255)
+H_CROSS, H_CROSS_HI = (210, 255, 225, 255), (255, 255, 255, 255)
+
+def heal_frame(i):
+    img = Image.new("RGBA", (HEAL, HEAL), (0, 0, 0, 0))
+    px = img.load()
+    bob = [0, -1, -1, 0][i]
+    edge = H_EDGE_HI if i in (1, 2) else H_EDGE
+    for y in range(3, 21):
+        for x in range(3, 21):
+            corner = (x in (3, 20)) and (y in (3, 20))
+            if corner: continue
+            border = x in (3, 4, 19, 20) or y in (3, 4, 19, 20)
+            px[x, y + bob] = edge if border else H_DARK
+    for y in range(7, 17):
+        for x in range(10, 14):
+            px[x, y + bob] = H_CROSS
+    for x in range(7, 17):
+        for y in range(10, 14):
+            px[x, y + bob] = H_CROSS
+    # 반짝임이 십자 위를 훑고 지나간다
+    sweep = [8, 11, 14, 17][i]
+    for y in range(7, 17):
+        for x in range(7, 17):
+            if px[x, y + bob] == H_CROSS and abs((x + y) - (sweep + 6)) <= 0:
+                px[x, y + bob] = H_CROSS_HI
+    return outline_img(img)
+
+def write_frames(out, prefix, frames):
+    os.makedirs(out, exist_ok=True)
+    for i, f in enumerate(frames):
+        render(f, PAL).save(f"{out}/{prefix}_{i:02d}.png")
+
+def sheet(rows, scale=4, pad=8):
+    """미리보기 — 한 줄에 한 애니메이션."""
+    w = max(len(r) for r in rows) * (SIZE * scale + pad) + pad
+    h = len(rows) * (SIZE * scale + pad) + pad
+    img = Image.new("RGBA", (w, h), (10, 14, 20, 255))
+    for j, frames in enumerate(rows):
+        for i, f in enumerate(frames):
+            im = render(f, PAL) if isinstance(f, dict) else f
+            big = im.resize((im.width * scale * SIZE // im.width, im.height * scale * SIZE // im.width), Image.NEAREST)
+            img.alpha_composite(big, (pad + i * (SIZE * scale + pad), pad + j * (SIZE * scale + pad)))
+    return img
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    g1 = grid()
+    g2 = phase2(g1)
+    render(g1, PAL).save(f"{out}/Ransomware_V1.png")
+    render(g2, PAL).save(f"{out}/Ransomware_V2.png")
+
+    p1, p2, tr = idle_p1(g1), idle_p2(g2), transition(g1, g2)
+    write_frames(f"{out}/Anim", "Ransomware_P1", p1)
+    write_frames(f"{out}/Anim", "Ransomware_P2", p2)
+    write_frames(f"{out}/Anim", "Ransomware_T", tr)
+
+    g1g, g2g = groggy(g1), groggy(g2)
+    write_frames(f"{out}/Anim", "Ransomware_G1", g1g)
+    write_frames(f"{out}/Anim", "Ransomware_G2", g2g)
+    heals = [heal_frame(i) for i in range(4)]
+    os.makedirs(f"{out}/Pickups", exist_ok=True)
+    for i, im in enumerate(heals): im.save(f"{out}/Pickups/Ransom_Heal_{i:02d}.png")
+    sheet([g1g, g2g, [im.resize((SIZE, SIZE), Image.NEAREST) for im in heals]]).save(f"{out}/groggy_preview.png")
+
+    coins = [coin(1.0), coin(0.65), coin(0.25), coin(0.65)]
+    locks = [padlock(False), padlock(True)]
+    os.makedirs(f"{out}/Projectiles", exist_ok=True)
+    for i, im in enumerate(coins): im.save(f"{out}/Projectiles/Ransom_Dollar_{i:02d}.png")
+    for i, im in enumerate(locks): im.save(f"{out}/Projectiles/Ransom_Lock_{i:02d}.png")
+
+    big = lambda im: im.resize((SIZE, SIZE), Image.NEAREST)
+    sheet([p1, p2, tr, [big(c) for c in coins] + [big(l) for l in locks]]).save(f"{out}/anim_preview.png")
+
+    prev = Image.new("RGBA", (SIZE * 2 * 8 + 24, SIZE * 8), (10, 14, 20, 255))
+    prev.alpha_composite(render(g1, PAL).resize((SIZE * 8, SIZE * 8), Image.NEAREST), (0, 0))
+    prev.alpha_composite(render(g2, PAL).resize((SIZE * 8, SIZE * 8), Image.NEAREST), (SIZE * 8 + 24, 0))
+    prev.save(f"{out}/preview.png")
+    print("ok")

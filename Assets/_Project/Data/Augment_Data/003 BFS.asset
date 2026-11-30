@@ -154,8 +154,9 @@ MonoBehaviour:
           vfx: {fileID: 7149702136754606959, guid: fee88dbdf32cf6d45a7d7ba8eb1e8c8f, type: 3}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 0}
-          sfxVolume: 1
+          sfx: {fileID: 8300000, guid: b3c8efa94da94fe894c059fef17d7e15, type: 3}
+          sfxVolume: 0.65
+          sfxTier: 1
           attachToSource: 1
           motionParameter: 
           motionValue: 1
@@ -164,7 +165,8 @@ MonoBehaviour:
       data:
         clip: {fileID: 8300000, guid: 5fb5076d599098341a850d3fcb71484a, type: 3}
         volume: 1
-        minInterval: 0
+        tier: 1
+        minInterval: 0.08
     - rid: 980040206240448602
       type: {class: RadialDelivery, ns: , asm: Assembly-CSharp}
       data:

@@ -140,8 +140,9 @@ MonoBehaviour:
           vfx: {fileID: 5107035735340072613, guid: e2f57401c770fa44b9ba81f26137db7b, type: 3}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 0}
-          sfxVolume: 1
+          sfx: {fileID: 8300000, guid: ec677bc3ad1c4f94af929d75a5aa4bf2, type: 3}
+          sfxVolume: 0.7
+          sfxTier: 1
           attachToSource: 0
           motionParameter: Charge
           motionValue: 1

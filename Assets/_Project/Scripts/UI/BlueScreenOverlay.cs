@@ -21,6 +21,7 @@ public class BlueScreenOverlay : MonoBehaviour
     [Tooltip("깜빡이는 주기(초). 값이 작을수록 빠르게 깜빡인다.")]
     [SerializeField] float flickerSpeed = 6f;
     [SerializeField] string message = "REBOOTING...";
+    [SerializeField] AudioClip glitchClip;
 
     Image tint;
     TMP_Text label;
@@ -65,6 +66,7 @@ public class BlueScreenOverlay : MonoBehaviour
 
     void HandleTriggered()
     {
+        SfxPlayer.Play(glitchClip, 0.85f, 0.2f, SfxTier.Hazard);
         if (playRoutine != null) StopCoroutine(playRoutine);
 
         // 재부팅 시간과 연출 시간을 동일하게 맞춘다. 컨트롤러가 없으면 기본 3초

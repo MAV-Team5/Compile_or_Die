@@ -55,6 +55,9 @@ public class MemoryLeakCaster : MonoBehaviour
 
     [Min(0.05f)] public float frameInterval = 0.25f;
 
+    [Header("Audio")]
+    [SerializeField] AudioClip lobClip;
+
     Enemy enemy;
     SpriteRenderer spriter;
     float dropTimer;
@@ -222,6 +225,8 @@ public class MemoryLeakCaster : MonoBehaviour
     void LobPuddle(Vector2 playerPos)
     {
         if (puddlePrefab == null) return;
+
+        SfxPlayer.Play(lobClip, 0.8f, 0.1f, SfxTier.Combat);
 
         Vector2 targetPos = playerPos + Random.insideUnitCircle * lobRadius;
         Sprite[] boilFrames = puddlePrefab.TryGetComponent(out MemoryLeakPuddle puddle) ? puddle.BoilFrames : null;

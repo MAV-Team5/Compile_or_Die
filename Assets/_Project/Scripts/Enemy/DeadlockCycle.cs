@@ -75,6 +75,9 @@ public class DeadlockCycle : MonoBehaviour
 
     [Fx("풀릴 때", "본체")] public FxGroup unlockFx = new();
 
+    [Header("Audio")]
+    [SerializeField] AudioClip lockClip;
+
     const float AuraScanInterval = 0.12f;
     const float AllyScanInterval = 0.25f;
 
@@ -275,7 +278,11 @@ public class DeadlockCycle : MonoBehaviour
         // 스폰 순간에는 연출을 안 낸다. 화면 밖에서 소리가 나면 어디서 나는지 알 수 없다
         if (silent) return;
 
-        if (locked) lockFx.PlayAt(transform.position, default, 0f, transform);
+        if (locked)
+        {
+            lockFx.PlayAt(transform.position, default, 0f, transform);
+            SfxPlayer.Play(lockClip, 0.85f, 0.5f, SfxTier.Hazard);
+        }
         else unlockFx.PlayAt(transform.position, default, 0f, transform);
     }
 

@@ -28,6 +28,10 @@ public class OverheatBomb : MonoBehaviour
     [Header("FX (Optional)")]
     [Fx("Explode", "Self")] public FxGroup explodeFx = new();
 
+    [Header("Audio")]
+    [SerializeField] AudioClip[] beepClips;
+    [SerializeField] AudioClip blastClip;
+
     Enemy enemy;
     SpriteRenderer spriter;
     Color baseColor = Color.white;
@@ -43,6 +47,7 @@ public class OverheatBomb : MonoBehaviour
     bool attached;
     Vector2 attachOffset;
     float fuseTimer;
+    float beepTimer;
     float frameTimer;
     int frameIndex;
 
@@ -81,6 +86,7 @@ public class OverheatBomb : MonoBehaviour
         attached = false;
         attachOffset = Vector2.zero;
         fuseTimer = 0f;
+        beepTimer = 0f;
         frameTimer = 0f;
         frameIndex = 0;
         cachedTarget = null;
@@ -156,7 +162,10 @@ public class OverheatBomb : MonoBehaviour
         attached = false;
         attachOffset = Vector2.zero;
         fuseTimer = 0f;
+        beepTimer = 0f;
         enemy.movementLocked = true;
+
+        SfxPlayer.PlayAny(beepClips, 0.7f, 0.08f, SfxTier.Hazard);
 
         if (fuseSprite != null && spriter != null)
             spriter.sprite = fuseSprite;
@@ -186,6 +195,14 @@ public class OverheatBomb : MonoBehaviour
     {
         fuseTimer += Time.deltaTime;
         float t = Mathf.Clamp01(fuseTimer / Mathf.Max(0.01f, fuseDuration));
+
+        beepTimer += Time.deltaTime;
+        float beepInterval = Mathf.Lerp(0.55f, 0.16f, t);
+        if (beepTimer >= beepInterval)
+        {
+            beepTimer = 0f;
+            SfxPlayer.PlayAny(beepClips, 0.7f, 0.08f, SfxTier.Hazard);
+        }
 
         if (!attached && enemy.target != null)
         {
@@ -256,6 +273,8 @@ public class OverheatBomb : MonoBehaviour
                 ph.TakeDamage(blastDamage);
             }
         }
+
+        SfxPlayer.Play(blastClip, 1f, 0.05f, SfxTier.Hazard);
 
         explodeFx.PlayAt(center, default, blastRadius, transform);
 

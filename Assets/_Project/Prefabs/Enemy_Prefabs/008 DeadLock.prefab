@@ -433,6 +433,7 @@ MonoBehaviour:
     attachToSource: 0
     motionParameter: 
     motionValue: 1
+  lockClip: {fileID: 8300000, guid: decaba336dfb404a975f8ab0ae12f406, type: 3}
 --- !u!1 &8491237237329590800
 GameObject:
   m_ObjectHideFlags: 0

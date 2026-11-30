@@ -125,7 +125,8 @@ MonoBehaviour:
       data:
         clip: {fileID: 8300000, guid: 1e2c1b5063bf0ed4ea20b7da9ad5cb9f, type: 3}
         volume: 0.2
-        minInterval: 0
+        tier: 1
+        minInterval: 0.08
     - rid: 4883397433360122004
       type: {class: RelayDamageEffect, ns: , asm: Assembly-CSharp}
       data:

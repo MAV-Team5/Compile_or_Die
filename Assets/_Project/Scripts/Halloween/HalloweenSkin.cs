@@ -172,7 +172,7 @@ public static class HalloweenSkin
             return;
         }
 
-        SfxPlayer.PlayAny(data.deathClips, data.deathVolume, data.deathInterval);
+        SfxPlayer.PlayAny(data.deathClips, data.deathVolume, data.deathInterval, data.deathTier);
     }
 
     /// <summary>

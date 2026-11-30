@@ -235,6 +235,7 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
         externalInvulnCount = 0;
         visual?.SetInvulnerableBadge(false);
         movementLocked = false;
+        damageTakenMultiplier = 1f;
     }
 
     /// <summary>
@@ -257,6 +258,15 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
 
     /// <summary>연출용 무적(보스 페이즈 전환 컷인 등). 켜져 있으면 피해 진입점에서 통째로 막는다.</summary>
     public bool Invulnerable { get; set; }
+
+    /// <summary>최대 체력. 보스 기믹이 "최대 체력의 몇 %" 를 셀 때 쓴다.</summary>
+    public float MaxHealth => maxHealth;
+
+    /// <summary>
+    /// 받는 피해 배율(보스 그로기 등). 1 이면 그대로.
+    /// 표시 숫자는 DamagePipeline 이 이 배율을 곱하기 전 값으로 띄운다 — 체력만 더 깎인다.
+    /// </summary>
+    [System.NonSerialized] public float damageTakenMultiplier = 1f;
 
     /// <summary>최대·현재 체력을 같은 배율로 늘린다 — 체력 비율은 그대로, 남은 체력만 커진다(보스 페이즈 전환용).</summary>
     public void ScaleHealth(float factor)
@@ -365,7 +375,7 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
         if (!isLive || Invulnerable || amount <= 0f)
             return;
 
-        health -= amount;
+        health -= amount * damageTakenMultiplier;
 
         if (health <= 0f)
         {

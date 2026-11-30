@@ -170,6 +170,7 @@ MonoBehaviour:
           scaleWithRange: 1
           sfx: {fileID: 8300000, guid: 0aa57d6d9bdf78245b1d5b92dde4239f, type: 3}
           sfxVolume: 0.2
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1
@@ -202,6 +203,7 @@ MonoBehaviour:
           scaleWithRange: 1
           sfx: {fileID: 0}
           sfxVolume: 1
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1
@@ -252,6 +254,7 @@ MonoBehaviour:
           scaleWithRange: 1
           sfx: {fileID: 0}
           sfxVolume: 1
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1
@@ -284,6 +287,7 @@ MonoBehaviour:
           scaleWithRange: 1
           sfx: {fileID: 8300000, guid: 9191c3f0aa5f83b498da2653551518bd, type: 3}
           sfxVolume: 1
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1
@@ -302,7 +306,8 @@ MonoBehaviour:
       data:
         clip: {fileID: 8300000, guid: 9191c3f0aa5f83b498da2653551518bd, type: 3}
         volume: 1
-        minInterval: 0
+        tier: 1
+        minInterval: 0.08
     - rid: 980040206240448588
       type: {class: RandomTargeting, ns: , asm: Assembly-CSharp}
       data:
