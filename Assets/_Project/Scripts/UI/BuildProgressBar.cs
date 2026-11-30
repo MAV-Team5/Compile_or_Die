@@ -42,6 +42,7 @@ public class BuildProgressBar : MonoBehaviour
 
     RectTransform fill;
     Image fillImage;
+    Image trackBevel;
     TMP_Text label;
     UiTheme theme;
 
@@ -59,22 +60,37 @@ public class BuildProgressBar : MonoBehaviour
                                           float topOffset, float width)
     {
         RectTransform root = UiFactory.CreateRect("BuildProgress", parent);
-        UiFactory.Place(root, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                        new Vector2(0f, -topOffset), new Vector2(width, 70f));
+        UiFactory.Place(root, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                        new Vector2(48f, -topOffset), new Vector2(width, 66f));
 
         BuildProgressBar bar = root.gameObject.AddComponent<BuildProgressBar>();
         bar.theme = theme;
 
-        Image back = UiFactory.CreateImage("Track", root, theme.line);
-        UiFactory.Place(back.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                        Vector2.zero, new Vector2(width, 12f));
+        Image back = UiFactory.CreateImage("Track", root, TerminalUi.BgDeep);
+        back.raycastTarget = false;
+        UiFactory.Place(back.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                        Vector2.zero, new Vector2(width, 16f));
 
         bar.fillImage = UiFactory.CreateImage("Fill", back.transform, theme.accent);
+        bar.fillImage.sprite = TerminalUi.GetGaugeFillSprite();
+        bar.fillImage.type = Image.Type.Sliced;
+        bar.fillImage.raycastTarget = false;
         bar.fill = bar.fillImage.rectTransform;
         UiFactory.Stretch(bar.fill, Vector2.zero, new Vector2(0f, 1f));
 
-        bar.label = UiFactory.CreateText("Label", root, font, 34f, theme.dim, TextAlignmentOptions.Center);
-        UiFactory.Stretch(bar.label.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -18f));
+        TerminalUi.AddGaugeTicks(back.rectTransform, 10, new Color(0.02f, 0.04f, 0.06f, 0.78f));
+
+        bar.trackBevel = UiFactory.CreateImage("TrackBevel", back.transform, TerminalUi.DeepTeal);
+        bar.trackBevel.sprite = TerminalUi.GetBevelFrameSprite();
+        bar.trackBevel.type = Image.Type.Sliced;
+        bar.trackBevel.raycastTarget = false;
+        UiFactory.Stretch(bar.trackBevel.rectTransform, Vector2.zero, Vector2.one);
+
+        bar.label = UiFactory.CreateText("Label", root, font, 32f, theme.dim, TextAlignmentOptions.Left);
+        bar.label.enableAutoSizing = true;
+        bar.label.fontSizeMin = 22f;
+        bar.label.fontSizeMax = 32f;
+        UiFactory.Stretch(bar.label.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -20f));
         bar.label.textWrappingMode = TextWrappingModes.NoWrap;
 
         return bar;
@@ -109,6 +125,8 @@ public class BuildProgressBar : MonoBehaviour
         fill.anchorMax = new Vector2(shown, 1f);
         fillImage.color = Time.unscaledTime < flashUntil ? Color.white
                         : bossPhase ? theme.warn : theme.accent;
+        if (trackBevel != null)
+            trackBevel.color = bossPhase ? TerminalUi.RansomCrimson : TerminalUi.DeepTeal;
 
         RefreshLabel(director, bossPhase);
     }
@@ -119,6 +137,12 @@ public class BuildProgressBar : MonoBehaviour
         bossPhase = boss != null;
 
         if (director.State == RunState.Cleared) return 1f;
+
+        if (RunDirector.IsEndless)
+        {
+            bossPhase = true;
+            return 1f;
+        }
 
         if (bossPhase) return bossDropTo + (1f - bossDropTo) * (1f - boss.HealthRatio);
 
@@ -176,6 +200,9 @@ public class BuildProgressBar : MonoBehaviour
 
     string Label(RunDirector director, bool bossPhase, int percent, int kills)
     {
+        if (RunDirector.IsEndless)
+            return $"while(true)  LOOP #{RunDirector.EndlessWave}     bugs {bugs}     fixed {kills}";
+
         string head = director.State == RunState.Cleared ? "BUILD SUCCESS"
                     : bossPhase ? "ERROR: unresolved symbol"
                     : "compiling...";

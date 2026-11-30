@@ -19,15 +19,12 @@ MonoBehaviour:
   category: 2
   exclusiveTo: {fileID: 0}
   tags: 030000000b0000001c00000014000000
-  icon: {fileID: -9047869359837480176, guid: 79ac56c4f4c7b417391188d8957fe68a, type: 3}
-  descriptionTemplate: "\uBB34\uC791\uC704 \uBC29\uD5A5\uC73C\uB85C \uD2B8\uB9AC
-    \uD22C\uC0AC\uCCB4\uB97C \uBC1C\uC0AC\uD55C\uB2E4.\n\uB300\uC0C1\uC740 \uB8E8\uD2B8
-    \uB178\uB4DC\uAC00 \uB418\uC5B4 \uC790\uC2DD \uB178\uB4DC\uB97C \uCC3E\uC544
-    \uC5F0\uACB0\uD55C\uB2E4. \uD2B8\uB9AC\uAC00 \uAD6C\uC131\uB41C \uB178\uB4DC\uB294
-    \uC790\uC2DD \uB178\uB4DC\uC5D0\uAC8C 50%\uD53C\uD574\uB97C \uC804\uC774\uD55C\uB2E4.\n\uD53C\uD574
-    \uC804\uC774\uC728 : {effectDamage*100}%\n\uCFE8\uD0C0\uC784\t: {cooldown}\n\uBC1C\uB3D9
-    \uAC70\uB9AC\t: {range}\n\uAC04\uC120 \uAE38\uC774\t: {effectRange}\n\uAC04\uC120
-    \uC218\t: {count}\n\uCD5C\uB300 \uAE4A\uC774\t: {depth}"
+  icon: {fileID: 21300000, guid: 79ac56c4f4c7b417391188d8957fe68a, type: 3}
+  descriptionTemplate: "\uB8E8\uD2B8 \uB178\uB4DC\uC5D0 \uB9DE\uCD98 \uB4A4 \uC790\uC2DD
+    \uB178\uB4DC\uB85C <b>Tree \uAC04\uC120</b>\uC744 \uBED7\uC5B4 \uD53C\uD574\uB97C
+    \uC804\uC774\uD55C\uB2E4.\n\uD2B8\uB9AC \uB178\uB4DC\uAC00 \uC8FD\uC73C\uBA74
+    \uC8FC\uBCC0\uC5D0 <b>LEAF BURST!</b> 2\uCC28 \uD3ED\uBC1C\uC774 \uD130\uC9C4\uB2E4.\n\uD53C\uD574
+    \uC804\uC774\uC728 : {effectDamage * 100}%  |  \uD2B8\uB9AC \uAE4A\uC774 : {depth}"
   rootAugment: {fileID: 0}
   requiredRootLevel: 0
   extensionSlot: 
@@ -49,7 +46,7 @@ MonoBehaviour:
     speed: 0
     depth: 2
   - damage: 0
-    effectDamage: 0.5
+    effectDamage: 0.56
     cooldown: 2
     range: 13
     effectRange: 10
@@ -59,7 +56,7 @@ MonoBehaviour:
     speed: 0
     depth: 2
   - damage: 0
-    effectDamage: 0.5
+    effectDamage: 0.62
     cooldown: 2
     range: 14
     effectRange: 11
@@ -69,7 +66,7 @@ MonoBehaviour:
     speed: 0
     depth: 2
   - damage: 0
-    effectDamage: 0.5
+    effectDamage: 0.68
     cooldown: 1.6
     range: 15
     effectRange: 12
@@ -79,7 +76,7 @@ MonoBehaviour:
     speed: 0
     depth: 3
   - damage: 0
-    effectDamage: 0.5
+    effectDamage: 0.74
     cooldown: 1.6
     range: 16
     effectRange: 13
@@ -89,7 +86,7 @@ MonoBehaviour:
     speed: 0
     depth: 3
   - damage: 0
-    effectDamage: 0.5
+    effectDamage: 0.8
     cooldown: 1.6
     range: 17
     effectRange: 14
@@ -99,7 +96,7 @@ MonoBehaviour:
     speed: 0
     depth: 3
   - damage: 0
-    effectDamage: 0.5
+    effectDamage: 0.85
     cooldown: 1.2
     range: 18
     effectRange: 15
@@ -133,6 +130,7 @@ MonoBehaviour:
           scaleWithRange: 1
           sfx: {fileID: 0}
           sfxVolume: 1
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 0
@@ -168,8 +166,8 @@ MonoBehaviour:
           vfx: {fileID: 0}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 8300000, guid: 87a1772f7e4e41dfb2f4f67476a03e6e, type: 3}
-          sfxVolume: 0.7
+          sfx: {fileID: 8300000, guid: a47764bf5f8dc427b881a387952466ac, type: 3}
+          sfxVolume: 0.48
           sfxTier: 1
           attachToSource: 0
           motionParameter: 
@@ -213,8 +211,8 @@ MonoBehaviour:
           vfx: {fileID: 0}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 8300000, guid: 87a1772f7e4e41dfb2f4f67476a03e6e, type: 3}
-          sfxVolume: 0.7
+          sfx: {fileID: 8300000, guid: 732df8d9ea79a417d92c169cb22d546f, type: 3}
+          sfxVolume: 0.5
           sfxTier: 1
           attachToSource: 0
           motionParameter: 
@@ -257,8 +255,8 @@ MonoBehaviour:
           vfx: {fileID: 0}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 8300000, guid: 685f7aac758d0d2468e10bf6e9f1d30f, type: 3}
-          sfxVolume: 0.2
+          sfx: {fileID: 8300000, guid: eb5a4c3e21ce446b386d9ee12e6717c0, type: 3}
+          sfxVolume: 0.5
           sfxTier: 1
           attachToSource: 0
           motionParameter: 
@@ -269,6 +267,7 @@ MonoBehaviour:
           scaleWithRange: 1
           sfx: {fileID: 0}
           sfxVolume: 1
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1
@@ -313,8 +312,8 @@ MonoBehaviour:
           vfx: {fileID: 6824073935605403827, guid: e8a9423f0e21a4504b6ebb1dff3e8724, type: 3}
           vfxScale: 0
           scaleWithRange: 0
-          sfx: {fileID: 8300000, guid: 87a1772f7e4e41dfb2f4f67476a03e6e, type: 3}
-          sfxVolume: 0.7
+          sfx: {fileID: 8300000, guid: b3092d06b61fc4ecd8efa0dfb49d7b37, type: 3}
+          sfxVolume: 0.46
           sfxTier: 1
           attachToSource: 0
           motionParameter: 

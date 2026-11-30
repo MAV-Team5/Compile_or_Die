@@ -3017,7 +3017,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2ea7bd855290a684b83a7d4276276f8c, type: 2}
   - {fileID: 11400000, guid: e9fc2541e377bda42b614ba90d83caa0, type: 2}
   - {fileID: 11400000, guid: 2afe7c3257936c64390b003273583ab0, type: 2}
-  fontOverride: {fileID: 11400000, guid: 5892d989ac6cc734cbdda122efecd17f, type: 2}
+  fontOverride: {fileID: 11400000, guid: 4f50e6c5702b441e9bc323f0c3164877, type: 2}
   viewSize: {x: 1500, y: 960}
   viewLift: 140
   slotSpacing: 5

@@ -14,6 +14,9 @@ public class AugmentManager : MonoBehaviour
 
     public IReadOnlyList<AugmentRunner> Runners => runners;
 
+    /// <summary>증강이 새로 추가되거나 레벨업할 때 알린다.</summary>
+    public event System.Action Changed;
+
     /// <summary>
     /// 플레이어의 증강 관리자. 확장 슬롯이 "나를 뿌리로 삼는 증강" 을 찾아올 통로다.
     ///
@@ -131,10 +134,16 @@ public class AugmentManager : MonoBehaviour
         AugmentRunner existing = Find(data);
         if (existing != null)
         {
+            int before = existing.Instance.Level;
             existing.Instance.LevelUp();
 
             // 내부 증강이 올랐으면 뿌리의 보정도 같이 커진다
             RebuildDerived();
+            Changed?.Invoke();
+
+            if (before < existing.Instance.MaxLevel && existing.Instance.Level >= existing.Instance.MaxLevel)
+                CelebrateMaxLevel(existing.Instance);
+
             return existing;
         }
 
@@ -150,6 +159,7 @@ public class AugmentManager : MonoBehaviour
         runners.Add(runner);
 
         RebuildDerived();
+        Changed?.Invoke();
         return runner;
     }
     public AugmentRunner Find(AugmentData data)
@@ -291,8 +301,32 @@ public class AugmentManager : MonoBehaviour
         AugmentRunner runner = Find(data);
         if (runner?.Instance == null) return;
 
+        int before = runner.Instance.Level;
         runner.Instance.LevelUp();
 
         RebuildDerived();
+        Changed?.Invoke();
+
+        if (before < runner.Instance.MaxLevel && runner.Instance.Level >= runner.Instance.MaxLevel)
+            CelebrateMaxLevel(runner.Instance);
+    }
+
+    static void CelebrateMaxLevel(AugmentInstance inst)
+    {
+        if (inst?.Data == null || !RunDirector.IsPlaying) return;
+
+        string name = string.IsNullOrEmpty(inst.Data.displayName) ? inst.Data.name : inst.Data.displayName;
+        Color gold = new(1f, 0.86f, 0.30f, 1f);
+
+        SynthSfx.PlayOverclockUp(4);
+        Player player = GameManager.instance != null ? GameManager.instance.player : null;
+        if (player != null)
+        {
+            CombatVfx.SpawnRing(player.transform.position, 0.4f, 4.2f, 0.32f, gold, 58);
+            CombatVfx.ShowCallout((Vector2)player.transform.position + Vector2.up * 1.25f, $"MAXED: {name}!", gold, 5.6f, 1.05f);
+        }
+
+        if (LogManager.Instance != null)
+            LogManager.Instance.System($"AUGMENT MAXED -> {name} (Lv {inst.MaxLevel})");
     }
 }

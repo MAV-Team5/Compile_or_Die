@@ -47,7 +47,16 @@ public class AugmentCardView : MonoBehaviour,
         NoAlternative
     }
 
+    public enum CardRarity
+    {
+        Normal,
+        Hotfix,
+        Unsafe
+    }
+
     public AugmentData Data { get; private set; }
+    public CardRarity Rarity { get; private set; }
+    public event System.Action<AugmentCardView, bool> FocusChanged;
 
     // ── 조각들 ────────────────────────────────────────────
     //
@@ -107,6 +116,10 @@ public class AugmentCardView : MonoBehaviour,
     Image lockShade;
     TMP_Text lockText;
     float lockFlash;
+
+    Image terminalBevel;
+    Image terminalLed;
+    Image rerollBevel;
 
     RectTransform root;
     CanvasGroup group;
@@ -189,6 +202,7 @@ public class AugmentCardView : MonoBehaviour,
 
         view.BuildBody(border.transform, font);
         view.BuildRerollButton(font, rerollIcon);
+        view.DecorateTerminalChrome();
 
         return view;
     }
@@ -218,7 +232,33 @@ public class AugmentCardView : MonoBehaviour,
 
         if (tagRow == null && categoryText != null) tagRow = BuildTagRowBelow(categoryText.rectTransform);
 
+        ApplyDotFont();
+        DecorateTerminalChrome();
         WarnIfIncomplete();
+    }
+
+    void ApplyDotFont()
+    {
+        TMP_FontAsset dotFont = UiTheme.Current != null ? UiTheme.Current.mono : null;
+        if (dotFont == null) return;
+
+        foreach (TMP_Text t in GetComponentsInChildren<TMP_Text>(true))
+            if (t != null) t.font = dotFont;
+
+        if (descriptionText != null)
+        {
+            descriptionText.textWrappingMode = TextWrappingModes.Normal;
+            descriptionText.enableAutoSizing = true;
+            descriptionText.fontSizeMin = 24f;
+            descriptionText.fontSizeMax = 36f;
+            descriptionText.lineSpacing = 6f;
+        }
+        if (nameText != null)
+        {
+            nameText.enableAutoSizing = true;
+            nameText.fontSizeMin = 30f;
+            nameText.fontSizeMax = 46f;
+        }
     }
 
     /// <summary>프리팹에서 빠뜨린 칸을 조용히 넘어가지 않게 한다.</summary>
@@ -368,8 +408,10 @@ public class AugmentCardView : MonoBehaviour,
         appearing = null;
         reacting = null;
         reacted = false;
+        bool wasFocused = Focused;
         over = false;
         selected = false;
+        if (wasFocused) FocusChanged?.Invoke(this, false);
 
         transform.localScale = Vector3.one;
 
@@ -535,7 +577,11 @@ public class AugmentCardView : MonoBehaviour,
         bool was = Focused;
         over = value;
 
-        if (Focused && !was) UiSound.Play(UiCue.CardHover);
+        if (Focused != was)
+        {
+            if (Focused) UiSound.Play(UiCue.CardHover);
+            FocusChanged?.Invoke(this, Focused);
+        }
     }
 
     void SetSelected(bool value)
@@ -545,7 +591,11 @@ public class AugmentCardView : MonoBehaviour,
         bool was = Focused;
         selected = value;
 
-        if (Focused && !was) UiSound.Play(UiCue.CardHover);
+        if (Focused != was)
+        {
+            if (Focused) UiSound.Play(UiCue.CardHover);
+            FocusChanged?.Invoke(this, Focused);
+        }
     }
 
     /// <summary>
@@ -583,6 +633,8 @@ public class AugmentCardView : MonoBehaviour,
     public void Fill(AugmentData data, AugmentManager owned)
     {
         Data = data;
+        Rarity = CardRarity.Normal;
+        ApplyDotFont();
         ApplyAdvice(data, owned);
 
         bool hasIcon = data.icon != null;
@@ -604,11 +656,12 @@ public class AugmentCardView : MonoBehaviour,
         string roleName = null;
         AugmentTag roleTag = AugmentTag.Support;
         if (role == AugmentAdvice.Role.Search)      { roleName = "탐색"; roleTag = AugmentTag.Mark; }
-        else if (role == AugmentAdvice.Role.Chain)  { roleName = "연쇄"; roleTag = AugmentTag.Chain; }
+        else if (role == AugmentAdvice.Role.Chain)  { roleName = "전파"; roleTag = AugmentTag.Chain; }
+        else if (role == AugmentAdvice.Role.Control){ roleName = "제어"; roleTag = AugmentTag.Knockback; }
         else if (role == AugmentAdvice.Role.Attack)
         {
             if (AugmentAdvice.IsCoreAttack(data)) { roleName = "공격"; roleTag = AugmentTag.Attack; }
-            else                    { roleName = "보조"; roleTag = AugmentTag.Support; }
+            else                                  { roleName = "보조"; roleTag = AugmentTag.Support; }
         }
 
         categoryText.gameObject.SetActive(true);
@@ -664,7 +717,14 @@ public class AugmentCardView : MonoBehaviour,
         if (last) AugmentText.ChangeColor = maxColor;
 
         // 이미 가진 증강이면 무엇이 오르는지 나란히 보여준다. 신규면 한쪽 값만
-        descriptionText.text = AugmentText.Compare(data, current, nextLevel);
+        string bodyText = AugmentText.Compare(data, current, nextLevel);
+
+        if (AugmentSynergy.PreviewUnlock(data, owned, out string synName, out string synDesc))
+            bodyText += $"\n\n<color=#FFD54A>★ 시너지 완성: {synName}</color>\n<size=82%><color=#A5F3FC>{synDesc}</color></size>";
+        else if (AugmentSynergy.PreviewHint(data, owned, out string hintName))
+            bodyText += $"\n\n<size=84%><color=#7DD3FC>◇ 시너지 연계: {hintName}</color></size>";
+
+        descriptionText.text = bodyText;
 
         AugmentText.ChangeColor = carryColor;
     }
@@ -850,6 +910,7 @@ public class AugmentCardView : MonoBehaviour,
 
         // 흑백처럼 — 아이콘을 회색으로 죽인다. 어두운 막이 위를 덮는다
         if (icon != null) icon.color = Locked ? new Color(0.35f, 0.35f, 0.35f, 1f) : Color.white;
+        RefreshTerminalChrome();
     }
 
     const string LockedLine = "[ LOCKED ]\n탐색 증강 필요";
@@ -865,6 +926,100 @@ public class AugmentCardView : MonoBehaviour,
         goldInner.enabled = goldOuter.enabled = recommended;
         recommendLabel.gameObject.SetActive(recommended);
         recommendLabel.text = string.IsNullOrEmpty(reason) ? "★ 추천" : $"★ 추천 · {reason}";
+        RefreshTerminalChrome();
+    }
+
+    public void SetRarity(CardRarity rarity)
+    {
+        Rarity = rarity;
+        EnsureAdviceParts();
+
+        if (rarity == CardRarity.Normal || Locked)
+        {
+            RefreshTerminalChrome();
+            return;
+        }
+
+        if (rarity == CardRarity.Hotfix)
+        {
+            TintBorder(Gold);
+            if (ownedBadge != null)
+            {
+                ownedBadge.gameObject.SetActive(true);
+                ownedBadge.text = "★ HOTFIX (+2 Lv)";
+                ownedBadge.color = Gold;
+            }
+            if (descriptionText != null)
+                descriptionText.text += "\n\n<color=#FFD54A>★ HOTFIX: 즉시 +1 보너스 레벨업 (만렙 시 +35 BIT · HP +20%)</color>";
+        }
+        else if (rarity == CardRarity.Unsafe)
+        {
+            Color crimson = new(1f, 0.30f, 0.42f);
+            TintBorder(crimson);
+            if (ownedBadge != null)
+            {
+                ownedBadge.gameObject.SetActive(true);
+                ownedBadge.text = "⚠ UNSAFE { }";
+                ownedBadge.color = crimson;
+            }
+            if (descriptionText != null)
+                descriptionText.text += "\n\n<color=#FF5577>⚠ UNSAFE: 모든 피해 +10% · 치명타 +4% / 최대 체력 -10%</color>";
+        }
+
+        RefreshTerminalChrome();
+    }
+
+    void DecorateTerminalChrome()
+    {
+        if (root == null) return;
+
+        if (terminalBevel == null)
+        {
+            terminalBevel = UiFactory.CreateImage("TerminalBevel", root, TerminalUi.TerminalCyan);
+            terminalBevel.sprite = TerminalUi.GetBevelFrameSprite();
+            terminalBevel.type = Image.Type.Sliced;
+            terminalBevel.raycastTarget = false;
+            UiFactory.Stretch(terminalBevel.rectTransform, Vector2.zero, Vector2.one);
+        }
+
+        if (terminalLed == null)
+        {
+            terminalLed = UiFactory.CreateImage("TerminalLed", root, TerminalUi.NeonGreen);
+            terminalLed.sprite = TerminalUi.GetPixelSprite();
+            terminalLed.raycastTarget = false;
+            UiFactory.Place(terminalLed.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                            new Vector2(-18f, -18f), new Vector2(14f, 14f));
+        }
+
+        if (reroll != null && rerollBevel == null)
+        {
+            rerollBevel = UiFactory.CreateImage("RerollBevel", reroll.transform, TerminalUi.DeepTeal);
+            rerollBevel.sprite = TerminalUi.GetBevelFrameSprite();
+            rerollBevel.type = Image.Type.Sliced;
+            rerollBevel.raycastTarget = false;
+            UiFactory.Stretch(rerollBevel.rectTransform, Vector2.zero, Vector2.one);
+        }
+
+        RefreshTerminalChrome();
+    }
+
+    void RefreshTerminalChrome()
+    {
+        Graphic bg = choose != null ? choose.targetGraphic : GetComponent<Image>();
+        if (bg != null) bg.color = TerminalUi.CardFace;
+        Transform innerTr = transform.Find("Inner");
+        if (innerTr != null && innerTr.TryGetComponent(out Image innerImg))
+            innerImg.color = TerminalUi.CardFace;
+
+        Color accent = Locked ? TerminalUi.RansomCrimson
+                     : Rarity == CardRarity.Hotfix ? TerminalUi.NeonGreen
+                     : Rarity == CardRarity.Unsafe ? TerminalUi.BashMagenta
+                     : recommended ? TerminalUi.RansomGold
+                     : TerminalUi.TerminalCyan;
+
+        if (terminalBevel != null) terminalBevel.color = accent;
+        if (terminalLed != null) terminalLed.color = accent;
+        if (rerollBevel != null) rerollBevel.color = Locked ? TerminalUi.DeepTeal : accent;
     }
 
     /// <summary>잠긴 카드를 고르려 했다. 왜 안 되는지 크게 보여준다.</summary>

@@ -394,7 +394,10 @@ public class HardwareUpgradePanel : MonoBehaviour
         int active = PlayerProgress.ActiveLevel(card.Kind);
         int max = entry.MaxLevel;
 
-        card.Effect.text = entry.Locked ? "준비 중" : table.DescribeAt(card.Kind, active);
+        string effectText = entry.Locked ? "준비 중" : table.DescribeAt(card.Kind, active);
+        if (!entry.Locked && card.Kind == HardwareKind.Mouse)
+            effectText += active > 0 ? $" · 치명타 +{active * 2}%" : " (치명타 +2%/Lv)";
+        card.Effect.text = effectText;
         card.Effect.color = entry.Locked ? TextDim : TextEffect;
 
         for (int i = 0; i < card.Pips.Length; i++)

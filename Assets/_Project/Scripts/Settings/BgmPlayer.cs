@@ -13,9 +13,22 @@ public static class BgmPlayer
 {
     static AudioSource source;
     static AudioClip current;
+    static BgmDynamics dynamics;
 
     /// <summary>클립에 적힌 고유 볼륨. 여기에 설정값을 곱한다.</summary>
     static float clipVolume = 1f;
+    static float duckFactor = 1f;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics()
+    {
+        SoundSettings.Changed -= ApplyVolume;
+        source = null;
+        current = null;
+        dynamics = null;
+        clipVolume = 1f;
+        duckFactor = 1f;
+    }
 
     /// <summary>지금 흐르는 곡. 없으면 null.</summary>
     public static AudioClip Current => current;
@@ -58,7 +71,7 @@ public static class BgmPlayer
     {
         if (source == null) return;
 
-        source.volume = clipVolume * SoundSettings.BgmScale;
+        source.volume = clipVolume * SoundSettings.BgmScale * duckFactor;
     }
 
     static void Ensure()
@@ -75,6 +88,34 @@ public static class BgmPlayer
         // 2D 로 못 박는다. 기본값(3D)이면 리스너와의 거리에 따라 소리가 작아진다
         source.spatialBlend = 0f;
 
+        dynamics = go.AddComponent<BgmDynamics>();
         SoundSettings.Changed += ApplyVolume;
+    }
+
+    sealed class BgmDynamics : MonoBehaviour
+    {
+        void Update()
+        {
+            if (source == null || !source.isPlaying) return;
+
+            float dt = Time.unscaledDeltaTime;
+            float targetDuck = TimeControl.IsFrozen ? 0.55f : 1f;
+            float targetPitch = 1f;
+
+            if (!TimeControl.IsFrozen && RunDirector.Current != null && RunDirector.IsPlaying)
+            {
+                if (KernelOverdrive.IsActive || CombatMomentum.Tier >= 4) targetPitch = 1.07f;
+                else if (CombatMomentum.Tier == 3) targetPitch = 1.035f;
+            }
+
+            if (!Mathf.Approximately(duckFactor, targetDuck))
+            {
+                duckFactor = Mathf.MoveTowards(duckFactor, targetDuck, dt * 2.5f);
+                ApplyVolume();
+            }
+
+            if (!Mathf.Approximately(source.pitch, targetPitch))
+                source.pitch = Mathf.MoveTowards(source.pitch, targetPitch, dt * 0.35f);
+        }
     }
 }

@@ -9,6 +9,18 @@ public class ExpMove : MonoBehaviour
 
     private float currentSpeed = 0f;
     private bool isMagneted = false;
+    private float kickRemain = 0f;
+    private Vector2 kickDir = Vector2.zero;
+
+    static float lastPickupTime = -10f;
+    static int pitchCombo = 0;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    public static void ResetPitchCombo()
+    {
+        lastPickupTime = -10f;
+        pitchCombo = 0;
+    }
 
     /// <summary>
     /// 거리와 무관하게 끌려오는 상태. GC 아이템이 켠다.
@@ -50,6 +62,8 @@ public class ExpMove : MonoBehaviour
         forcedMagnet = false;
         isMagneted = false;
         currentSpeed = 0f;
+        kickRemain = 0f;
+        kickDir = Vector2.zero;
     }
 
     public FxGroup fxG = new();
@@ -67,7 +81,7 @@ public class ExpMove : MonoBehaviour
 
     void Start()
     {
-        player = GameManager.instance.player;
+        player = GameManager.instance != null ? GameManager.instance.player : null;
     }
 
     void Update()
@@ -84,17 +98,32 @@ public class ExpMove : MonoBehaviour
         // 도중에 풀리면 화면 밖에서 멈춰 서 있는 오브가 생긴다
         if (forcedMagnet || distance < player.pickupRange)
         {
-            isMagneted = true;
+            if (!isMagneted)
+            {
+                isMagneted = true;
+                currentSpeed = baseSpeed;
+                kickRemain = 0.08f;
+                Vector2 away = (Vector2)transform.position - (Vector2)player.transform.position;
+                kickDir = away.sqrMagnitude > 0.0001f ? away.normalized : Random.insideUnitCircle.normalized;
+            }
         }
         else
         {
             isMagneted = false;
             currentSpeed = 0f;
+            kickRemain = 0f;
         }
 
         if (isMagneted)
         {
-            currentSpeed += accel * Time.deltaTime;
+            if (kickRemain > 0f)
+            {
+                kickRemain -= Time.deltaTime;
+                transform.position += (Vector3)(kickDir * (4.2f * Time.deltaTime));
+                return;
+            }
+
+            currentSpeed += (accel * 1.45f) * Time.deltaTime;
 
             Vector2 dir = (player.transform.position - transform.position).normalized;
 
@@ -109,11 +138,20 @@ public class ExpMove : MonoBehaviour
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (!other.CompareTag("Player")) return;
+        if (GameManager.instance == null || GameManager.instance.player == null) return;
 
         GameManager.instance.player.GetExp(exp);
         fxG.PlayAt(Vector2.zero);
 
-        SfxPlayer.PlayAny(pickupClips, pickupVolume, pickupInterval, SfxTier.Ambient);
+        float now = Time.unscaledTime;
+        if (now - lastPickupTime <= 0.38f)
+            pitchCombo = Mathf.Min(14, pitchCombo + 1);
+        else
+            pitchCombo = 0;
+
+        lastPickupTime = now;
+        float pitch = 0.94f + pitchCombo * 0.045f;
+        SfxPlayer.PlayAnyPitched(pickupClips, pickupVolume, pitch, pickupInterval, SfxTier.Ambient);
 
         gameObject.SetActive(false);
     }

@@ -22,6 +22,9 @@ public class RunDirector : MonoBehaviour
     /// <summary>이번 런의 처치 수.</summary>
     public static int KillCount => Current != null ? Current.Kills : 0;
 
+    public static bool IsEndless { get; private set; }
+    public static int EndlessWave { get; private set; }
+
     /// <summary>
     /// 아직 진행 중인가. 디렉터가 없는 씬(증강 테스트 등)에서는 진행 중으로 본다 —
     /// 없다고 게임이 멈춰 보이면 테스트를 못 한다.
@@ -69,10 +72,13 @@ public class RunDirector : MonoBehaviour
 
     PlayerHealth health;
     bool finishing;
+    bool bossWarned;
 
     void Awake()
     {
         Current = this;
+        IsEndless = false;
+        EndlessWave = 0;
 
         // 씬을 다시 로드해도 static 목록은 살아남는다. 런이 시작되는 이 자리에서 씻는다
         RunLifecycle.ResetStatics();
@@ -136,6 +142,13 @@ public class RunDirector : MonoBehaviour
     {
         // StageSetup 이 Awake 에서 확정한다. 그래서 여기는 Start 여야 한다
         LoadStage();
+        CombatMomentum.Ensure(this);
+        AdaptiveHealthScaler.Ensure(this);
+        KernelOverdrive.Ensure(this);
+        KernelPatches.Ensure(this);
+        AugmentSynergy.Ensure(this);
+        FieldEventDirector.Ensure(this);
+        CameraJuice.Ensure();
 
         // PlayerHealth 는 GameManager.Awake 가 붙여줄 수도 있어서 Start 에서 찾는다
         if (GameManager.instance != null && GameManager.instance.player != null)
@@ -152,6 +165,17 @@ public class RunDirector : MonoBehaviour
         if (State != RunState.Playing) return;
 
         Elapsed += Time.deltaTime;
+
+        if (!bossWarned && EndingBossAt > 5f && EndingBoss == null && Elapsed >= EndingBossAt - 5f)
+        {
+            bossWarned = true;
+            Color warnRed = new(1f, 0.28f, 0.30f);
+            EventBannerHud.Show("WARNING: BOSS INCOMING", "5초 후 최종 보스 출현 — 대시·필살기 준비!", warnRed, 4.0f);
+            ScreenFeedbackOverlay.FlashDamage(0.32f);
+            SynthSfx.PlayBossWarning();
+            if (LogManager.Instance != null)
+                LogManager.Instance.Error("WARNING: CRITICAL PROCESS DETECTED IN 5s");
+        }
 
         ReleaseDueBosses();
     }
@@ -203,6 +227,9 @@ public class RunDirector : MonoBehaviour
 
         marker.Bind(this, entry);
 
+        if (!boss.TryGetComponent<BossLeashGrab>(out _))
+            boss.AddComponent<BossLeashGrab>();
+
         // 등장 문구는 EnemyData 가 정한다. 안 적어뒀으면 기본 경고를 쓴다
         if (LogManager.Instance != null)
         {
@@ -238,12 +265,41 @@ public class RunDirector : MonoBehaviour
         if (LogManager.Instance != null)
             LogManager.Instance.System($"{marker.Origin.DisplayName} TERMINATED");
 
-        if (marker.Origin.endsRun) Finish(cleared: true);
+        if (marker.Origin.endsRun && !IsEndless)
+        {
+            EndlessChoiceUI.Show(Elapsed, Kills, () => Finish(cleared: true), EnterEndlessMode);
+        }
     }
+
+    public void EnterEndlessMode()
+    {
+        if (State != RunState.Playing || IsEndless) return;
+
+        IsEndless = true;
+        EndlessWave = 1;
+        EndingBoss = null;
+
+        if (health != null && !health.IsDead)
+            health.Heal(health.Max * 0.30f);
+
+        AddRerolls(1);
+        if (Spawner.Current != null)
+        {
+            Spawner.Current.WavesPaused = false;
+            Spawner.Current.StartEndless();
+        }
+
+        Color magenta = new(1f, 0.34f, 0.68f);
+        EventBannerHud.Show("while(true) // ENDLESS MODE", "체력 +30% · +1 REROLL · 무한 루프 시작!", magenta, 3.2f);
+        if (LogManager.Instance != null)
+            LogManager.Instance.System("ENTERING ENDLESS LOOP -> while(true) --endless");
+    }
+
+    public static void SetEndlessWave(int wave) => EndlessWave = Mathf.Max(1, wave);
 
     // ── 끝내기 ────────────────────────────────────────────
 
-    void OnPlayerDied() => Finish(cleared: false);
+    void OnPlayerDied() => Finish(cleared: IsEndless);
 
     /// <summary>
     /// 런을 중도에 포기한다. 일시정지 메뉴의 나가기가 부른다.
@@ -258,7 +314,7 @@ public class RunDirector : MonoBehaviour
 
         if (LogManager.Instance != null) LogManager.Instance.Warning("BUILD ABORTED BY USER");
 
-        Finish(cleared: false);
+        Finish(cleared: IsEndless);
     }
 
     /// <summary>비트를 쌓는다. 드랍물이 생기면 여기로 넣으면 된다.</summary>
@@ -304,7 +360,15 @@ public class RunDirector : MonoBehaviour
         finishing = true;
         State = cleared ? RunState.Cleared : RunState.Failed;
 
-        RunResult.Last = Settle(cleared);
+        if (cleared) RunAchievements.NotifyClear();
+
+        RunResult result = Settle(cleared);
+        PlayerProgress.RecordRun(cleared, result.Kills, result.BestStreak, result.PerfectDodges,
+                                 out bool newStreak, out bool newKills);
+        result.NewBestStreak = newStreak;
+        result.NewBestKills = newKills;
+
+        RunResult.Last = result;
 
         PlayerProgress.AddBits(RunResult.Last.Reward);
         PlayerProgress.Save();
@@ -350,13 +414,38 @@ public class RunDirector : MonoBehaviour
 
             BossesDefeated = new List<string>(defeated),
             Damage = RunStats.Ranked(),
-            TotalDamage = RunStats.TotalDamage
+            TotalDamage = RunStats.TotalDamage,
+            BestStreak = CombatMomentum.BestStreak,
+            PerfectDodges = CombatMomentum.PerfectDodges,
+            CritCount = CombatMomentum.CritCount,
+            ActiveSynergies = AugmentSynergy.GetActiveNames(),
+            EventsCompleted = FieldEventDirector.EventsCompleted,
+            DifficultyFlag = RunDifficulty.Current == RunDifficulty.Mode.Normal ? "" : RunDifficulty.ShortFlag,
+            EndlessWave = IsEndless ? EndlessWave : 0
         };
 
-        result.Reward = Bits
-                      + result.RewardFromKills
-                      + result.RewardFromTime
-                      + result.RewardFromClear;
+        int baseReward = Mathf.RoundToInt(
+            (Bits + result.RewardFromKills + result.RewardFromTime + result.RewardFromClear)
+            * RunDifficulty.RewardMultiplier);
+
+        int score = (cleared ? 50 : 0)
+                  + Mathf.Min(20, kills / 15)
+                  + Mathf.Min(20, result.BestStreak / 4)
+                  + Mathf.Min(16, result.PerfectDodges * 4)
+                  + Mathf.Min(24, result.ActiveSynergies.Count * 8)
+                  + Mathf.Min(18, result.EventsCompleted * 6);
+
+        string grade;
+        float bonusRate;
+        if (score >= 105) { grade = "S+"; bonusRate = 0.35f; }
+        else if (score >= 80) { grade = "S"; bonusRate = 0.20f; }
+        else if (score >= 55) { grade = "A"; bonusRate = 0.10f; }
+        else if (score >= 30) { grade = "B"; bonusRate = 0f; }
+        else { grade = "C"; bonusRate = 0f; }
+
+        result.Grade = grade;
+        result.GradeBonus = Mathf.RoundToInt(baseReward * bonusRate);
+        result.Reward = baseReward + result.GradeBonus;
 
         return result;
     }

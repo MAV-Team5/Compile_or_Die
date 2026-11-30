@@ -12,28 +12,41 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c7092d516a938fb4f9af137f71768f05, type: 3}
   m_Name: 008 DeadLock
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  displayName: "DeadLock"
+  displayName: DeadLock
   prefab: {fileID: 8491237237329590773, guid: 657dd0363d6058f4b8d17cd3c32694be, type: 3}
   rank: 1
   health: 60
   speed: 0.9
-  contactDamage: 0
+  contactDamage: 10
   scale: 1.5
+  personalSpace: 0.5
+  separationStrength: 1
   animatorOverride: {fileID: 0}
+  hitFlashDuration: 0.07
   flipToFace: 1
   spawnMessage: "THREAD BLOCKED \u2014 {name} holds the lock."
   killMessages:
-  - "lock released."
+  - lock released.
   - "{name} \u2014 resource freed."
-  - "threads resumed."
-  - "mutex unlocked."
+  - threads resumed.
+  - mutex unlocked.
   killLog: 1
   deathState: 
   deathDuration: 0
+  deathStyle: 3
+  deathFx:
+    vfx: {fileID: 0}
+    vfxScale: 1
+    scaleWithRange: 1
+    sfx: {fileID: 0}
+    sfxVolume: 1
+    sfxTier: 1
+    attachToSource: 0
+    motionParameter: 
+    motionValue: 1
   deathClips:
-  - {fileID: 8300000, guid: 22d872254a3b4eea95e1ee18f28bbe5f, type: 3}
-  - {fileID: 8300000, guid: 387755182562416ebaa1f67746146440, type: 3}
-  - {fileID: 8300000, guid: 3233520f293347c18926f483831b2305, type: 3}
+  - {fileID: 8300000, guid: 4f6f8ecfaf54b4be9a2d1392277f04ee, type: 3}
+  - {fileID: 8300000, guid: 18c0b33eedb404af2a945ab1c6040aca, type: 3}
   deathVolume: 0.85
   deathTier: 2
   deathInterval: 0.03

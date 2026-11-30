@@ -47,7 +47,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SemicolonProjectile
   speed: 8
-  damage: 5
+  damage: 12
   lifetime: 5
 --- !u!61 &6383009633707175960
 BoxCollider2D:
@@ -87,7 +87,7 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 0.88, y: 2.55}
+    oldSize: {x: 2.2857144, y: 2.2857144}
     newSize: {x: 3.35, y: 3.35}
     adaptiveTilingThreshold: 0.5
     drawMode: 0

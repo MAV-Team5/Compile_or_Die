@@ -19,12 +19,13 @@ MonoBehaviour:
   category: 3
   exclusiveTo: {fileID: 11400000, guid: 2ea7bd855290a684b83a7d4276276f8c, type: 2}
   tags: 000000000b0000001400000016000000
-  icon: {fileID: -5975711238704293966, guid: 323b39cec07e74b778c1aaab4745c937, type: 3}
-  descriptionTemplate: "\uD30C\uC774\uD504\uB77C\uC778\uC744 \uBC1C\uC0AC\uD55C\uB2E4.
-    \n\uC801\uC911 \uB300\uC0C1\uC740 \uC785\uB825 \uB178\uB4DC\uAC00 \uB418\uC5B4
-    \n\uB354 \uAC15\uD574\uC9C4 \uD30C\uC774\uD504\uB77C\uC778\uC744 \uBC1C\uC0AC\uD55C\uB2E4.\n\uD53C\uD574\uB7C9\t:
-    {damage}\n\uCFE8\uD0C0\uC784\t: {cooldown}\n\uC0AC\uC815\uAC70\uB9AC\t: {range}\n\uC5F0\uC1C4
-    \uC218\t: {depth} \n\uD53C\uD574 \uC99D\uAC00\uC728 : {effectDamage * 100}%\n"
+  icon: {fileID: 21300000, guid: 323b39cec07e74b778c1aaab4745c937, type: 3}
+  descriptionTemplate: "Unix Pipeline(|)\uC744 \uBC1C\uC0AC\uD55C\uB2E4.\n\uC801\uC911\uB9C8\uB2E4
+    \uB2E4\uC74C \uD30C\uC774\uD504\uB85C \uC5F0\uACB0\uB418\uBA70 \uD53C\uD574\uAC00
+    \uC99D\uD3ED\uB418\uACE0, \uB9C8\uC9C0\uB9C9 \uB300\uC0C1\uC5D0\uC11C <b>kill
+    -9</b> \uD3ED\uBC1C\uC774 \uD130\uC9C4\uB2E4.\n\uD53C\uD574\uB7C9 : {damage} 
+    |  \uC5F0\uC1C4 : {depth}\n\uC5F0\uC1C4 \uC99D\uD3ED : +{effectDamage * 100}% 
+    |  \uCFE8\uD0C0\uC784 : {cooldown}"
   rootAugment: {fileID: 0}
   requiredRootLevel: 0
   extensionSlot: 
@@ -35,50 +36,20 @@ MonoBehaviour:
   deliveryPatch: 0
   effectPatch: 0
   levelStats:
-  - damage: 4
-    effectDamage: 0.2
-    cooldown: 2.5
-    range: 12
-    effectRange: 0
-    count: 1
-    pierce: 0
-    duration: 0
-    speed: 0
-    depth: 4
-  - damage: 5
-    effectDamage: 0.2
-    cooldown: 2.5
+  - damage: 9
+    effectDamage: 0.35
+    cooldown: 1.55
     range: 13
     effectRange: 0
     count: 1
     pierce: 0
     duration: 0
     speed: 0
-    depth: 4
-  - damage: 7
-    effectDamage: 0.2
-    cooldown: 2.5
-    range: 14
-    effectRange: 0
-    count: 1
-    pierce: 0
-    duration: 0
-    speed: 0
-    depth: 4
-  - damage: 12
-    effectDamage: 0.35
-    cooldown: 2.25
-    range: 15
-    effectRange: 0
-    count: 1
-    pierce: 0
-    duration: 0
-    speed: 0
     depth: 5
-  - damage: 15
-    effectDamage: 0.35
-    cooldown: 2.25
-    range: 16
+  - damage: 13
+    effectDamage: 0.4
+    cooldown: 1.45
+    range: 14
     effectRange: 0
     count: 1
     pierce: 0
@@ -86,25 +57,55 @@ MonoBehaviour:
     speed: 0
     depth: 5
   - damage: 18
-    effectDamage: 0.35
-    cooldown: 2.25
-    range: 17
-    effectRange: 0
-    count: 1
-    pierce: 0
-    duration: 0
-    speed: 0
-    depth: 5
-  - damage: 25
-    effectDamage: 0.5
-    cooldown: 2
-    range: 18
+    effectDamage: 0.45
+    cooldown: 1.38
+    range: 15
     effectRange: 0
     count: 1
     pierce: 0
     duration: 0
     speed: 0
     depth: 6
+  - damage: 24
+    effectDamage: 0.5
+    cooldown: 1.3
+    range: 16
+    effectRange: 0
+    count: 1
+    pierce: 0
+    duration: 0
+    speed: 0
+    depth: 6
+  - damage: 29
+    effectDamage: 0.55
+    cooldown: 1.22
+    range: 17
+    effectRange: 0
+    count: 1
+    pierce: 0
+    duration: 0
+    speed: 0
+    depth: 7
+  - damage: 33
+    effectDamage: 0.6
+    cooldown: 1.16
+    range: 18
+    effectRange: 0
+    count: 1
+    pierce: 0
+    duration: 0
+    speed: 0
+    depth: 7
+  - damage: 38
+    effectDamage: 0.65
+    cooldown: 1.1
+    range: 19
+    effectRange: 0
+    count: 1
+    pierce: 0
+    duration: 0
+    speed: 0
+    depth: 8
   trigger:
     rid: 980040056421220425
   targeting:
@@ -133,6 +134,7 @@ MonoBehaviour:
           scaleWithRange: 1
           sfx: {fileID: 0}
           sfxVolume: 1
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1
@@ -168,8 +170,8 @@ MonoBehaviour:
           vfx: {fileID: 0}
           vfxScale: 1
           scaleWithRange: 0
-          sfx: {fileID: 8300000, guid: 8cc5e5d4cf07a1d4abf269076de7eafa, type: 3}
-          sfxVolume: 0.2
+          sfx: {fileID: 8300000, guid: a58b723465b604cc59778dc8e77804b9, type: 3}
+          sfxVolume: 0.42
           sfxTier: 1
           attachToSource: 0
           motionParameter: 
@@ -250,8 +252,8 @@ MonoBehaviour:
           vfx: {fileID: 0}
           vfxScale: 1
           scaleWithRange: 0
-          sfx: {fileID: 8300000, guid: b8331d17c3f83df4aaafd971f96d7b6d, type: 3}
-          sfxVolume: 0.2
+          sfx: {fileID: 8300000, guid: bd73e0fca3dee4bb2931615254df7945, type: 3}
+          sfxVolume: 0.4
           sfxTier: 1
           attachToSource: 0
           motionParameter: 
@@ -286,15 +288,15 @@ MonoBehaviour:
     - rid: 980040160363151489
       type: {class: SfxEffect, ns: , asm: Assembly-CSharp}
       data:
-        clip: {fileID: 8300000, guid: 8cc5e5d4cf07a1d4abf269076de7eafa, type: 3}
-        volume: 0.2
+        clip: {fileID: 8300000, guid: 11fe89a82ca2d475faaeb8717210e255, type: 3}
+        volume: 0.45
         tier: 1
         minInterval: 0.08
     - rid: 980040160363151490
       type: {class: SfxEffect, ns: , asm: Assembly-CSharp}
       data:
-        clip: {fileID: 8300000, guid: 8cc5e5d4cf07a1d4abf269076de7eafa, type: 3}
-        volume: 0.2
+        clip: {fileID: 8300000, guid: 0e0a395c2b9be49e7a509d571538e32f, type: 3}
+        volume: 0.45
         tier: 1
         minInterval: 0.08
     - rid: 980040411806957678

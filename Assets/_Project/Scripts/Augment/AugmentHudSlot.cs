@@ -18,6 +18,7 @@ public class AugmentHudSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     [SerializeField] float flashScale = 0.25f;
 
     AugmentRunner runner;
+    Image slotBevel;
     float flashRemain;
 
     // 매 프레임 ToString() 하면 초당 수십 개 문자열이 GC로 간다
@@ -37,13 +38,26 @@ public class AugmentHudSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitH
             // 아이콘·쿨타임 위로 올라오면 그림을 가린다. 맨 뒤로 보낸다
             hit.rectTransform.SetAsFirstSibling();
         }
+
+        slotBevel = UiFactory.CreateImage("SlotBevel", transform, TerminalUi.DeepTeal);
+        slotBevel.sprite = TerminalUi.GetBevelFrameSprite();
+        slotBevel.type = Image.Type.Sliced;
+        slotBevel.raycastTarget = false;
+        UiFactory.Stretch(slotBevel.rectTransform, Vector2.zero, Vector2.one);
+
+        if (levelText != null && UiTheme.Current != null && UiTheme.Current.mono != null)
+            levelText.font = UiTheme.Current.mono;
     }
 
     public void OnPointerEnter(PointerEventData _) => AugmentTooltip.Show(runner, (RectTransform)transform);
 
     public void OnPointerExit(PointerEventData _) => AugmentTooltip.Hide(runner);
 
-    void OnDisable() => AugmentTooltip.Hide(runner);
+    void OnDisable()
+    {
+        transform.localScale = Vector3.one;
+        AugmentTooltip.Hide(runner);
+    }
 
     public void Bind(AugmentRunner target)
     {
@@ -86,6 +100,7 @@ public class AugmentHudSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitH
             float pulse = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 8f);
             icon.color = new Color(1f, 0.25f, 0.3f, 0.35f + 0.25f * pulse);
             if (!shownLocked) { levelText.text = "LOCK"; levelText.color = new Color(1f, 0.3f, 0.35f); }
+            if (slotBevel != null) slotBevel.color = TerminalUi.RansomCrimson;
             shownLocked = true;
             UpdateFlash();
             return;
@@ -100,6 +115,8 @@ public class AugmentHudSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitH
         }
 
         cooldownFill.fillAmount = 1f - progress;
+        if (slotBevel != null)
+            slotBevel.color = flashRemain > 0f ? TerminalUi.RansomGold : TerminalUi.DeepTeal;
 
         if (shownLevel != inst.Level)
         {
@@ -118,7 +135,7 @@ public class AugmentHudSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitH
             return;
         }
 
-        flashRemain -= Time.deltaTime;
+        flashRemain -= Time.unscaledDeltaTime;
 
         float t = Mathf.Clamp01(flashRemain / flashDuration);
         transform.localScale = Vector3.one * (1f + flashScale * t);

@@ -42,6 +42,30 @@ public class PlayerSetup : MonoBehaviour
         SpawnVisual();
     }
 
+    void Start()
+    {
+        if (Character == null) return;
+
+        // 캐릭터별 고유 패시브 특성 (3인 대칭 밸런스)
+        if (Character.characterId == 1)
+        {
+            // BASH: 치명타 +5% · 오버드라이브 충전 +15%
+            CombatMomentum.CharacterCritBonus = 0.05f;
+            KernelOverdrive.ChargeRateMultiplier = 1.15f;
+        }
+        else if (Character.characterId == 2 && TryGetComponent(out Player player))
+        {
+            player.AddBonusDashCharges(1); // Zsh: 대시 3회
+        }
+        else if (Character.characterId == 3)
+        {
+            if (PlayerStats.Current != null)
+                PlayerStats.Current.Add(new StatModifier(StatKind.EffectRange, this, percent: 0.15f)); // CMD: 범위 +15%
+            if (TryGetComponent(out PlayerHealth health))
+                health.SetIncomingDamageMultiplier(0.85f); // CMD: 받는 피해 -15%
+        }
+    }
+
     void ApplyStats()
     {
         if (TryGetComponent(out Player player))
@@ -54,7 +78,7 @@ public class PlayerSetup : MonoBehaviour
         // Awake 끼리는 순서가 없어서, 먼저 돌았다면 현재 체력이 옛 최대치로 남는다.
         // 최대치와 현재치를 같이 세팅하는 메서드를 부르면 순서와 무관해진다
         if (TryGetComponent(out PlayerHealth health))
-            health.SetMaxHealth(Character.maxHealth);
+            health.SetMaxHealth(Character.maxHealth * RunDifficulty.PlayerHealthScale);
     }
 
     /// <summary>
@@ -76,5 +100,6 @@ public class PlayerSetup : MonoBehaviour
 
         // 세 번째 인자 false 가 SetParent(root, false) 와 같다 — 부모 기준 원점에 놓인다
         Visual = Instantiate(Character.visualPrefab, root, false);
+        CharacterVisualNormalizer.Normalize(Visual);
     }
 }

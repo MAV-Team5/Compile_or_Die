@@ -70,6 +70,8 @@ public class AreaDelivery : DeliveryModule
 
             // 판정 반경을 연출에도 넘긴다. 따라 커질지는 연출 쪽 체크가 정한다
             blastFx.PlayAt(center, heading, radius, ctx.Owner);
+            if (ctx.Instance?.Data?.id == "FIREWALL")
+                AugmentConceptJuice.OnFirewallPulse(center, radius);
 
             // 하위 파이프라인에서 Owner 는 중심에 선 적이다. 중심 포함이면 그 적도 맞아야 한다
             TargetQuery.OverlapInto(center, radius, includeCenterTarget ? null : ctx.Owner, hits);

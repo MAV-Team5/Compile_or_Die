@@ -16,6 +16,9 @@ public class Reposition : MonoBehaviour
         if (!collision.CompareTag("Area"))
             return;
 
+        if (GameManager.instance == null || GameManager.instance.player == null)
+            return;
+
         Vector3 playerPos = GameManager.instance.player.transform.position;
         Vector3 myPos = transform.position;
         Vector3 playerDir = GameManager.instance.player.transform.position;

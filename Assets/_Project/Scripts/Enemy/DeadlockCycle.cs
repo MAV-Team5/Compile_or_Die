@@ -24,11 +24,11 @@ public class DeadlockCycle : MonoBehaviour
     [Header("주기")]
     [Tooltip("잠겨 있는 시간(초). 이 동안은 못 뚫는다.\n" +
              "＊ 너무 길면 플레이어가 할 게 없어진다. 2~4초 권장.")]
-    [Min(0.1f)] public float lockedDuration = 3f;
+    [Min(0.1f)] public float lockedDuration = 2.2f;
 
     [Tooltip("풀려 있는 시간(초). 이 창 안에 딜을 넣어야 한다.\n" +
              "＊ 이 값이 곧 난이도다 — 짧을수록 화력이 필요해진다.")]
-    [Min(0.1f)] public float openDuration = 2.5f;
+    [Min(0.1f)] public float openDuration = 3.2f;
 
     [Tooltip("스폰 직후 잠긴 상태로 시작할지.\n" +
              "켜두면 다가가는 동안 못 때려서 \"기다렸다 친다\" 는 규칙을 먼저 배운다.")]
@@ -56,7 +56,7 @@ public class DeadlockCycle : MonoBehaviour
 
     [Header("무적 오라")]
     [Tooltip("잠겨 있는 동안 주변 적에게 무적을 거는 반경(월드 단위).")]
-    [Min(0.1f)] [SerializeField] float auraRadius = 8.4f;
+    [Min(0.1f)] [SerializeField] float auraRadius = 4.8f;
 
     [Tooltip("오라가 감지할 적 레이어. 비워두면 이 오브젝트의 레이어를 쓴다.")]
     [SerializeField] LayerMask enemyMask;
@@ -92,7 +92,10 @@ public class DeadlockCycle : MonoBehaviour
 
     bool locked;
     float timer;
+    float stunRemain;
     float originalMass = 1f;
+
+    float EffectiveAuraRadius => Mathf.Min(auraRadius, 5.2f);
 
     readonly HashSet<Enemy> protectedEnemies = new();
     readonly HashSet<Enemy> currentInAura = new();
@@ -134,6 +137,8 @@ public class DeadlockCycle : MonoBehaviour
         ClearAura();
         followTarget = null;
         followScanTimer = 0f;
+        stunRemain = 0f;
+        if (body != null) body.damageTakenMultiplier = 1f;
         locked = startLocked;
         timer = Duration(locked) + Random.Range(0f, startJitter);
         auraScanTimer = 0f;
@@ -149,6 +154,12 @@ public class DeadlockCycle : MonoBehaviour
             followTarget = null;
             if (barrierRing != null) barrierRing.enabled = false;
             return;
+        }
+
+        if (stunRemain > 0f)
+        {
+            stunRemain = Mathf.Max(0f, stunRemain - Time.deltaTime);
+            if (stunRemain <= 0f && body != null) body.damageTakenMultiplier = 1f;
         }
 
         if (locked)
@@ -191,7 +202,7 @@ public class DeadlockCycle : MonoBehaviour
     {
         if (rigid == null) return;
 
-        if (locked || body == null || !body.IsAlive)
+        if (locked || stunRemain > 0f || body == null || !body.IsAlive)
         {
             rigid.linearVelocity = Vector2.zero;
             return;
@@ -232,7 +243,34 @@ public class DeadlockCycle : MonoBehaviour
     /// <summary>지금 잠겨 있는가. 할로윈 스킨이 스폰 직후 자세를 맞출 때 본다.</summary>
     public bool IsLocked => locked;
 
-    float Duration(bool isLocked) => isLocked ? lockedDuration : openDuration;
+    float Duration(bool isLocked) => isLocked ? Mathf.Min(lockedDuration, 2.3f) : openDuration;
+
+    /// <summary>
+    /// 대시 무적 충돌이나 <c>sudo kill -9</c> 충격파로 잠금 상태를 강제로 파훼한다.
+    /// 무적 오라를 즉시 해제하고 1.2초 스턴 + 받는 피해 1.25배 취약 상태로 만든다.
+    /// </summary>
+    public bool BreakLock()
+    {
+        if (!locked || body == null || !body.IsAlive) return false;
+
+        locked = false;
+        timer = Mathf.Max(openDuration, 3.5f);
+        stunRemain = 1.2f;
+        body.damageTakenMultiplier = 1.25f;
+
+        ApplyState(silent: true);
+
+        Color cyan = new(0.28f, 0.94f, 1f, 0.95f);
+        CombatVfx.SpawnRing(transform.position, 0.4f, 3.4f, 0.30f, cyan, 58);
+        CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 0.9f, "LOCK BROKEN!", cyan, 5.2f, 0.85f);
+        CameraJuice.Shake(0.22f, 0.14f);
+        SynthSfx.PlayPerfectDodge();
+
+        if (LogManager.Instance != null)
+            LogManager.Instance.Combat("DEADLOCK BROKEN -> VULNERABLE (1.25x DMG)");
+
+        return true;
+    }
 
     /// <summary>지금 상태를 적과 애니메이터에 반영한다.</summary>
     void ApplyState(bool silent)
@@ -330,7 +368,7 @@ public class DeadlockCycle : MonoBehaviour
         currentInAura.Clear();
 
         int mask = enemyMask.value != 0 ? enemyMask.value : (1 << gameObject.layer);
-        Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, auraRadius, mask);
+        Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, EffectiveAuraRadius, mask);
 
         for (int i = 0; i < hits.Length; i++)
         {
@@ -390,7 +428,7 @@ public class DeadlockCycle : MonoBehaviour
 
         float denomX = Mathf.Max(0.01f, spriteSize.x * Mathf.Abs(parentLossy.x));
         float denomY = Mathf.Max(0.01f, spriteSize.y * Mathf.Abs(parentLossy.y));
-        float targetWorldDiameter = auraRadius * 2f;
+        float targetWorldDiameter = EffectiveAuraRadius * 2f;
 
         barrierRing.transform.localScale = new Vector3(
             targetWorldDiameter / denomX,
@@ -404,12 +442,14 @@ public class DeadlockCycle : MonoBehaviour
         ClearAura();
         followTarget = null;
         followScanTimer = 0f;
+        stunRemain = 0f;
         if (barrierRing != null) barrierRing.enabled = false;
         visual?.SetInvulnerableBadge(false);
         if (body == null) return;
 
         body.invulnerable = false;
         body.movementLocked = false;
+        body.damageTakenMultiplier = 1f;
 
         if (rigid != null) rigid.mass = originalMass;
     }

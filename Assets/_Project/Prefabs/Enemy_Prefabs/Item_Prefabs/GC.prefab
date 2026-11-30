@@ -275,8 +275,10 @@ MonoBehaviour:
     scaleWithRange: 1
     sfx: {fileID: 0}
     sfxVolume: 1
+    sfxTier: 1
     attachToSource: 0
     motionParameter: 
     motionValue: 1
-  pickupClips: []
-  pickupVolume: 0.5
+  pickupClips:
+  - {fileID: 8300000, guid: 3929edea9ea594b81b45e8518130ea98, type: 3}
+  pickupVolume: 0.65

@@ -9,10 +9,10 @@ using UnityEngine;
 public class PlayerRebootController : MonoBehaviour
 {
     [Tooltip("재부팅(조작 반전) 지속시간(초).")]
-    [SerializeField] float rebootDuration = 3f;
+    [SerializeField] float rebootDuration = 2f;
 
     /// <summary>재부팅 지속시간(초). BlueScreenOverlay 가 연출 길이를 맞춤 때 쓴다.</summary>
-    public float RebootDuration => rebootDuration;
+    public float RebootDuration => Mathf.Min(rebootDuration, 2.2f);
 
     Player player;
     Coroutine rebootRoutine;
@@ -62,7 +62,7 @@ public class PlayerRebootController : MonoBehaviour
         if (LogManager.Instance != null)
             LogManager.Instance.Error("REBOOTING...");
 
-        yield return new WaitForSeconds(rebootDuration);
+        yield return new WaitForSeconds(RebootDuration);
 
         player.invertX = false;
         rebootRoutine = null;
@@ -70,5 +70,22 @@ public class PlayerRebootController : MonoBehaviour
         // 재부팅이 끝난 시점에만 게이지 잠금을 푸는다 — 재부팅 중에는 다시 차오를 수 없다
         if (BlueScreenGauge.Instance != null)
             BlueScreenGauge.Instance.Unlock();
+    }
+
+    /// <summary>대시나 <c>sudo kill -9</c> 발동 시 조작 반전을 즉시 해제한다.</summary>
+    public void ForceClear()
+    {
+        if (rebootRoutine == null) return;
+
+        StopCoroutine(rebootRoutine);
+        rebootRoutine = null;
+        if (player != null) player.invertX = false;
+
+        if (BlueScreenGauge.Instance != null)
+            BlueScreenGauge.Instance.Unlock();
+
+        Color cyan = new(0.28f, 0.94f, 1f, 0.95f);
+        CombatVfx.SpawnRing(transform.position, 0.3f, 2.6f, 0.25f, cyan, 58);
+        CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 1.1f, "REBOOT CLEARED!", cyan, 5.0f, 0.8f);
     }
 }

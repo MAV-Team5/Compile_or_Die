@@ -19,14 +19,11 @@ MonoBehaviour:
   category: 1
   exclusiveTo: {fileID: 0}
   tags: 00000000020000000b00000017000000
-  icon: {fileID: 7894876611382527228, guid: df16a621c268040bc8d49b71c6f11c7c, type: 3}
-  descriptionTemplate: "\uBB34\uC791\uC704 \uC801\uC5D0\uAC8C \uBC84\uBE14\uC744
-    \uB358\uC9C4\uB2E4.\n\uB5A8\uC5B4\uC9C4 \uC790\uB9AC\uC758 \uC801\uB4E4\uC740
-    \uD53C\uD574\uB97C \uC785\uACE0 \uD55C\uACF3\uC73C\uB85C \uBAA8\uC778\uB2E4.\n\uADF8\uC911
-    \uCCB4\uB825\uC774 \uAC00\uC7A5 \uB192\uC740 \uC801\uC774 \uD295\uACA8 \uB098\uAC00\uACE0,\n\uB5A8\uC5B4\uC9C8
-    \uB54C\uB9C8\uB2E4 \uC8FC\uBCC0 \uC801\uC744 \uBAA8\uC73C\uBA70 \uD53C\uD574\uB97C
-    \uC900\uB2E4.\n\uD53C\uD574\uB7C9 {damage} \n\uCFE8\uD0C0\uC784 {cooldown} \n\uBC94\uC704
-    {effectRange} \n\uD295\uAE40 \uD69F\uC218 {depth}"
+  icon: {fileID: 21300000, guid: df16a621c268040bc8d49b71c6f11c7c, type: 3}
+  descriptionTemplate: "\uAC70\uD488\uC744 \uB358\uC838 \uC801\uB4E4\uC744 \uB04C\uC5B4\uBAA8\uC740
+    \uB4A4 \uAC00\uC7A5 \uCCB4\uB825\uC774 \uB192\uC740 \uC801\uC744 \uC5F0\uC18D\uC73C\uB85C
+    \uD295\uACA8 \uCC29\uC9C0 \uCDA9\uACA9\uC744 \uC900\uB2E4.\n\uD53C\uD574\uB7C9
+    : {damage}  |  \uCFE8\uD0C0\uC784 : {cooldown}  |  \uBC18\uBCF5 : {depth}"
   rootAugment: {fileID: 0}
   requiredRootLevel: 0
   extensionSlot: 
@@ -133,6 +130,7 @@ MonoBehaviour:
           scaleWithRange: 1
           sfx: {fileID: 0}
           sfxVolume: 1
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1
@@ -156,8 +154,8 @@ MonoBehaviour:
           vfx: {fileID: 8797514428743403646, guid: e41d82c74eb68d342ac361d0f8f82f10, type: 3}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 8300000, guid: a1a0dbb22fc044878a0234e41a6a7fb2, type: 3}
-          sfxVolume: 0.55
+          sfx: {fileID: 8300000, guid: 577a15d4560f643b38ac89c0a0dee927, type: 3}
+          sfxVolume: 0.52
           sfxTier: 0
           attachToSource: 0
           motionParameter: 
@@ -199,6 +197,7 @@ MonoBehaviour:
           scaleWithRange: 1
           sfx: {fileID: 0}
           sfxVolume: 1
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1
@@ -264,8 +263,8 @@ MonoBehaviour:
           vfx: {fileID: 0}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 8300000, guid: a1a0dbb22fc044878a0234e41a6a7fb2, type: 3}
-          sfxVolume: 0.55
+          sfx: {fileID: 8300000, guid: f93969e31782549848dd7f81912348a1, type: 3}
+          sfxVolume: 0.5
           sfxTier: 0
           attachToSource: 0
           motionParameter: 
@@ -279,8 +278,8 @@ MonoBehaviour:
           vfx: {fileID: 8797514428743403646, guid: e41d82c74eb68d342ac361d0f8f82f10, type: 3}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 8300000, guid: a1a0dbb22fc044878a0234e41a6a7fb2, type: 3}
-          sfxVolume: 0.55
+          sfx: {fileID: 8300000, guid: 22134a1cb358640039cb0b68a9cd6197, type: 3}
+          sfxVolume: 0.48
           sfxTier: 0
           attachToSource: 0
           motionParameter: 
@@ -322,6 +321,7 @@ MonoBehaviour:
           scaleWithRange: 1
           sfx: {fileID: 0}
           sfxVolume: 1
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1

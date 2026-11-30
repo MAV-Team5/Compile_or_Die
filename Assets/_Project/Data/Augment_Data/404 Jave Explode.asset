@@ -19,7 +19,7 @@ MonoBehaviour:
   category: 3
   exclusiveTo: {fileID: 0}
   tags: 
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 06431c36305624240af8b1213555ed91, type: 3}
   descriptionTemplate: 
   rootAugment: {fileID: 0}
   requiredRootLevel: 0
@@ -151,7 +151,7 @@ MonoBehaviour:
           vfx: {fileID: 0}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 8300000, guid: f60b25f6c7c1480ca1b97873b906f231, type: 3}
+          sfx: {fileID: 8300000, guid: eba5267b38fde464ab3c854d57646927, type: 3}
           sfxVolume: 0.8
           sfxTier: 1
           attachToSource: 0

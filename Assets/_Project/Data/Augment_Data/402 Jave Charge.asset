@@ -19,7 +19,7 @@ MonoBehaviour:
   category: 3
   exclusiveTo: {fileID: 0}
   tags: 
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 06431c36305624240af8b1213555ed91, type: 3}
   descriptionTemplate: "\uC560\uB2C8\uBA54\uC774\uC158\uC6A9 \uC99D\uAC15"
   rootAugment: {fileID: 0}
   requiredRootLevel: 0
@@ -140,8 +140,8 @@ MonoBehaviour:
           vfx: {fileID: 5107035735340072613, guid: e2f57401c770fa44b9ba81f26137db7b, type: 3}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 8300000, guid: ec677bc3ad1c4f94af929d75a5aa4bf2, type: 3}
-          sfxVolume: 0.7
+          sfx: {fileID: 8300000, guid: a5a52b2fe622b40a4be99d2cc5607a80, type: 3}
+          sfxVolume: 0.68
           sfxTier: 1
           attachToSource: 0
           motionParameter: Charge

@@ -81,6 +81,13 @@ public static class SfxPlayer
     /// 단발 근접이 한 명을 치는 것은 필요한 간격이 다르다.
     /// </param>
     public static void Play(AudioClip clip, float volume, float minInterval, SfxTier tier)
+        => PlayInternal(clip, volume, minInterval, tier, pitchOverride: -1f);
+
+    /// <summary>지정한 피치로 효과음을 재생한다 (연속 획득 상승음 등).</summary>
+    public static void PlayPitched(AudioClip clip, float volume, float pitch, float minInterval = 0f, SfxTier tier = SfxTier.Combat)
+        => PlayInternal(clip, volume, minInterval, tier, pitchOverride: Mathf.Clamp(pitch, 0.25f, 3f));
+
+    static void PlayInternal(AudioClip clip, float volume, float minInterval, SfxTier tier, float pitchOverride)
     {
         if (clip == null) return;
 
@@ -110,7 +117,9 @@ public static class SfxPlayer
         }
 
         AudioSource src = sources[idx];
-        src.pitch = cfg.pitchMin < cfg.pitchMax ? Random.Range(cfg.pitchMin, cfg.pitchMax) : cfg.pitchMin;
+        src.pitch = pitchOverride > 0f
+            ? pitchOverride
+            : (cfg.pitchMin < cfg.pitchMax ? Random.Range(cfg.pitchMin, cfg.pitchMax) : cfg.pitchMin);
         src.PlayOneShot(clip, volume * cfg.baseScale * SoundSettings.SfxScale);
     }
 
@@ -126,7 +135,20 @@ public static class SfxPlayer
     /// </summary>
     public static void PlayAny(AudioClip[] clips, float volume, float minInterval, SfxTier tier)
     {
-        if (clips == null || clips.Length == 0) return;
+        AudioClip clip = PickClip(clips);
+        if (clip != null) Play(clip, volume, minInterval, tier);
+    }
+
+    /// <summary>여러 후보 중 하나를 골라 지정한 피치로 재생한다.</summary>
+    public static void PlayAnyPitched(AudioClip[] clips, float volume, float pitch, float minInterval = 0f, SfxTier tier = SfxTier.Combat)
+    {
+        AudioClip clip = PickClip(clips);
+        if (clip != null) PlayPitched(clip, volume, pitch, minInterval, tier);
+    }
+
+    static AudioClip PickClip(AudioClip[] clips)
+    {
+        if (clips == null || clips.Length == 0) return null;
 
         AudioClip clip = clips[Random.Range(0, clips.Length)];
 
@@ -134,10 +156,9 @@ public static class SfxPlayer
         if (clip == null)
         {
             for (int i = 0; i < clips.Length && clip == null; i++) clip = clips[i];
-            if (clip == null) return;
         }
 
-        Play(clip, volume, minInterval, tier);
+        return clip;
     }
 
     static void ApplyDuck(SfxTier targetTier, float targetVolume, float duration)

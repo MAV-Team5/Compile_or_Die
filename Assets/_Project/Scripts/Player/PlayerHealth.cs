@@ -58,11 +58,79 @@ public class PlayerHealth : MonoBehaviour, IDamageReceiver
     // 무적을 건 쪽 수. 여러 연출이 겹쳐도 마지막 하나가 풀릴 때까지 무적이다
     int invulnerableLocks;
 
-    /// <summary>연출용 무적(보스 페이즈 전환 컷인 등). 피해 진입점에서 통째로 막는다.</summary>
-    public bool Invulnerable => invulnerableLocks > 0;
+    // 대시 무적(i-frame) 및 저스트 회피 상태
+    float dashInvulnRemain;
+    bool dodgedThisDash;
+    float lastEvadeTime = -10f;
+    float incomingDamageMultiplier = 1f;
+    Player player;
+
+    /// <summary>대시 무적 구간이 켜져 있는가.</summary>
+    public bool IsDashInvulnerable => dashInvulnRemain > 0f;
+
+    /// <summary>연출용 무적(보스 페이즈 전환 컷인 등) 또는 대시 무적 또는 방화벽 돔. 피해 진입점에서 통째로 막는다.</summary>
+    public bool Invulnerable => invulnerableLocks > 0 || dashInvulnRemain > 0f || KernelOverdrive.IsShieldDomeActive;
 
     public void PushInvulnerable() => invulnerableLocks++;
     public void PopInvulnerable() => invulnerableLocks = Mathf.Max(0, invulnerableLocks - 1);
+
+    /// <summary>받는 피해 배율(방어력 패시브 등)을 설정한다.</summary>
+    public void SetIncomingDamageMultiplier(float multiplier)
+        => incomingDamageMultiplier = Mathf.Clamp(multiplier, 0.25f, 3f);
+
+    float lastDashGrantedAt = -10f;
+
+    /// <summary>대시를 누른 직후 <paramref name="windowSeconds"/> 초 안쪽의 정밀 회피 창인가.</summary>
+    public bool IsFreshDashWindow(float windowSeconds)
+        => IsDashInvulnerable && (Time.time - lastDashGrantedAt <= windowSeconds);
+
+    /// <summary>대시 시작 시 무적 프레임을 부여한다.</summary>
+    public void GrantDashInvulnerable(float duration)
+    {
+        if (duration <= 0f) return;
+        dashInvulnRemain = Mathf.Max(dashInvulnRemain, duration);
+        lastDashGrantedAt = Time.time;
+        dodgedThisDash = false;
+    }
+
+    /// <summary>
+    /// 대시 무적 중 적·투사체·폭발을 스치면 ZERO-DAY EVADE 를 발동한다.
+    /// 한 번의 대시당 1회만 터지며, 3.0초 쿨다운으로 무한 대시 악용을 방지한다.
+    /// </summary>
+    public bool TryTriggerPerfectDodge(Vector2 threatPos, bool isProjectileOrHazard = false)
+    {
+        if (IsDead || !IsDashInvulnerable || dodgedThisDash) return false;
+        if (Time.unscaledTime - lastEvadeTime < 3.0f) return false;
+
+        dodgedThisDash = true;
+        lastEvadeTime = Time.unscaledTime;
+
+        float dashRefund = isProjectileOrHazard ? 0.40f : 0.25f;
+        float ultCharge = isProjectileOrHazard ? 0.10f : 0.05f;
+        if (player != null) player.RefundDashCharge(dashRefund);
+
+        CombatMomentum.TriggerEvade(transform.position);
+        KernelOverdrive.AddCharge(ultCharge);
+        AugmentSynergy.TriggerZeroTrustNova(transform.position, ignoreCooldown: true);
+        TimeControl.PulseHitStop(0.038f);
+        CameraJuice.ZoomPunch(-0.32f, 0.18f);
+        CameraJuice.Shake(0.18f, 0.12f);
+
+        Color cyan = new(0.25f, 0.92f, 1f, 0.95f);
+        CombatVfx.SpawnRing(transform.position, 0.5f, 3.2f, 0.28f, cyan);
+        CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 1.1f,
+                              isProjectileOrHazard ? "PERFECT EVADE!" : "EVADE!",
+                              cyan, 6.2f, 0.8f);
+        ScreenFeedbackOverlay.FlashAccent(cyan, 0.35f, 0.22f);
+        SynthSfx.PlayPerfectDodge();
+
+        if (LogManager.Instance != null)
+            LogManager.Instance.Skill(isProjectileOrHazard
+                ? "PERFECT EVADE -> +35% CRIT (1.8s)"
+                : "EVADE -> +35% CRIT (1.8s)");
+
+        return true;
+    }
 
     /// <summary>(현재, 최대). 피해·회복 모두 알린다.</summary>
     public event System.Action<float, float> Changed;
@@ -93,6 +161,7 @@ public class PlayerHealth : MonoBehaviour, IDamageReceiver
         // 메시지 기반(OnTriggerStay2D) 판정을 쓰면 무기 사거리에만 들어와도 맞은 걸로 잡힌다.
         // 그래서 몸통 콜라이더 하나만 명시해 직접 겹침 검사를 한다.
         bodyCollider = GetComponent<Collider2D>();
+        player = GetComponent<Player>();
 
         if (feedback == null) feedback = GetComponent<PlayerHitFeedback>();
 
@@ -125,8 +194,27 @@ public class PlayerHealth : MonoBehaviour, IDamageReceiver
     /// 여기 한 곳에서 자르면 어느 경로로 들어온 피해든 정수가 된다.
     /// </summary>
     public void TakeDamage(float amount)
+        => ApplyDamage(amount, bypassDash: false);
+
+    /// <summary>성급한 대시 잔여 무적을 우회해 폭발 등의 확정 피해를 적용한다(컷인·방화벽 돔 무적은 존중).</summary>
+    public void TakeDamageBypassingDash(float amount)
+        => ApplyDamage(amount, bypassDash: true);
+
+    void ApplyDamage(float amount, bool bypassDash)
     {
-        if (IsDead || Invulnerable || amount <= 0f) return;
+        if (IsDead || amount <= 0f) return;
+
+        if (KernelOverdrive.IsShieldDomeActive)
+        {
+            KernelOverdrive.RecordAbsorbedHit(amount);
+            return;
+        }
+
+        if (invulnerableLocks > 0) return;
+        if (!bypassDash && dashInvulnRemain > 0f) return;
+
+        amount *= incomingDamageMultiplier;
+        amount *= KernelPatches.ApplyIncomingDamage(transform.position, amount);
 
         // 최소 1 — 아주 약한 적이 0을 주면 닿아도 아무 일이 안 일어난 것처럼 보인다
         int damage = Mathf.Max(1, Mathf.RoundToInt(amount));
@@ -134,6 +222,12 @@ public class PlayerHealth : MonoBehaviour, IDamageReceiver
         Current = Mathf.Max(0f, Current - damage);
 
         if (feedback != null) feedback.Hit();
+
+        float ratio = maxHealth > 0f ? Mathf.Clamp01(damage / (maxHealth * 0.25f)) : 0.5f;
+        CameraJuice.Shake(Mathf.Lerp(0.18f, 0.45f, ratio), 0.18f);
+        ScreenFeedbackOverlay.FlashDamage(Mathf.Lerp(0.35f, 0.75f, ratio));
+        CombatMomentum.OnPlayerDamaged();
+        AugmentSynergy.TriggerZeroTrustNova(transform.position, ignoreCooldown: false);
 
         Changed?.Invoke(Current, maxHealth);
 
@@ -172,11 +266,31 @@ public class PlayerHealth : MonoBehaviour, IDamageReceiver
         Changed?.Invoke(Current, maxHealth);
     }
 
+    /// <summary>최대 체력을 비율로 조절하되 최소 하한을 보장하고 현재 체력만 상한에 맞춘다.</summary>
+    public void ScaleMaxHealthClamped(float multiplier, float minMaxHealth = 35f)
+    {
+        if (multiplier <= 0f || IsDead) return;
+
+        maxHealth = Mathf.Max(minMaxHealth, Mathf.Round(maxHealth * multiplier));
+        Current = Mathf.Clamp(Current, 1f, maxHealth);
+        Changed?.Invoke(Current, maxHealth);
+    }
+
     public void Heal(float amount)
     {
         if (IsDead || amount <= 0f) return;
 
         Current = Mathf.Min(maxHealth, Current + Mathf.Max(1, Mathf.RoundToInt(amount)));
+        Changed?.Invoke(Current, maxHealth);
+    }
+
+    /// <summary>피의 제단 등 리스크-리턴 이벤트용 체력 희생. 피격 무적·반격과 무관하게 안전 하한을 지키며 깎는다.</summary>
+    public void SacrificeHealth(float ratio, float minRemain = 15f)
+    {
+        if (IsDead || ratio <= 0f) return;
+
+        float target = Mathf.Max(Mathf.Min(Current, minRemain), Mathf.Round(Current * (1f - Mathf.Clamp01(ratio))));
+        Current = Mathf.Clamp(target, 1f, maxHealth);
         Changed?.Invoke(Current, maxHealth);
     }
 
@@ -188,9 +302,36 @@ public class PlayerHealth : MonoBehaviour, IDamageReceiver
     /// 체력이 소수점으로 미끄러져서 "몇 대 맞으면 죽는지"를 셀 수가 없다.
     /// 겹친 적들의 초당 피해를 합쳐 한 번에 정수로 준다 — 많이 둘러싸일수록 한 대가 아프다.
     /// </summary>
+    void Update()
+    {
+        if (dashInvulnRemain > 0f)
+            dashInvulnRemain = Mathf.Max(0f, dashInvulnRemain - Time.deltaTime);
+    }
+
     void FixedUpdate()
     {
         if (IsDead || bodyCollider == null) return;
+
+        // 대시 무적 중 적을 통과하면 접촉 피해 대신 저스트 회피를 판정한다
+        if (IsDashInvulnerable)
+        {
+            int dashCount = Physics2D.OverlapCollider(bodyCollider, enemyFilter, overlapBuffer);
+            for (int i = 0; i < dashCount; i++)
+            {
+                Collider2D other = overlapBuffer[i];
+                if (!other.TryGetComponent(out Enemy enemy))
+                    enemy = other.GetComponentInParent<Enemy>();
+
+                if (enemy == null || !enemy.IsAlive || enemy.IsStationary) continue;
+
+                if (enemy.TryGetComponent(out DeadlockCycle deadlock) && deadlock.IsLocked)
+                    deadlock.BreakLock();
+
+                TryTriggerPerfectDodge(enemy.transform.position);
+                break;
+            }
+            return;
+        }
 
         contactTimer -= Time.fixedDeltaTime;
         if (contactTimer > 0f) return;

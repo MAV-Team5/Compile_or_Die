@@ -14,11 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
   characterId: 2
   displayName: Zsh
-  tagline: Zsh
-  unlocked: 0
-  visualPrefab: {fileID: 8167401938833401509, guid: 2731f372bafc3c94588e48b416e8cefd, type: 3}
-  maxHealth: 15
-  moveSpeed: 3
-  pickupRange: 1.5
-  startingAugments: []
+  tagline: "\uACE0\uC18D \uC790\uB3D9\uC644\uC131 \uC178 \u2014 \uB300\uC2DC 3\uD68C
+    \xB7 \uBE60\uB978 \uAE30\uB3D9 \xB7 \uB113\uC740 \uD68C\uC218"
+  unlocked: 1
+  visualPrefab: {fileID: 8167401938833401509, guid: 99f221d03ddb64e03a0061fca91cb4a0, type: 3}
+  maxHealth: 80
+  moveSpeed: 9.2
+  pickupRange: 4.8
+  startingAugments:
+  - {fileID: 11400000, guid: 56cd1d031f88365418fd3e8fc63854f6, type: 2}
   extraStartRounds: 0

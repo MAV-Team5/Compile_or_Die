@@ -47,7 +47,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SemicolonProjectile
   speed: 7.5
-  damage: 6
+  damage: 14
   lifetime: 4
 --- !u!61 &6383009633707175960
 BoxCollider2D:

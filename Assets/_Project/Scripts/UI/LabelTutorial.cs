@@ -17,8 +17,9 @@ using UnityEngine.UI;
 /// </summary>
 public class LabelTutorial : MonoBehaviour
 {
-    const float ButtonDelay = 0.9f;
-    const float Stagger = 0.06f;
+    const float ButtonDelay = 0.25f;
+    const float Stagger = 0.04f;
+    const string SeenKey = "CoD.TutorialSeen";
 
     static readonly (AugmentTag tag, string label, string text)[] Core =
     {
@@ -47,16 +48,10 @@ public class LabelTutorial : MonoBehaviour
     float openedAt;
     TMP_FontAsset font;
 
-    /// <summary>안내를 띄우고 마지막 장의 진행 버튼을 누를 때까지 기다린다. 시간이 멈춰 있어도 돈다.</summary>
+    /// <summary>기존 정적 팜플렛 튜토리얼은 <see cref="InteractiveTutorial"/> 로 대체되었다.</summary>
     public static IEnumerator Run()
     {
-        var go = new GameObject("Label Tutorial");
-        var tut = go.AddComponent<LabelTutorial>();
-        tut.Build();
-
-        while (!tut.done) yield return null;
-
-        Destroy(go);
+        yield break;
     }
 
     // ── 공용 ──────────────────────────────────────────
@@ -221,9 +216,9 @@ public class LabelTutorial : MonoBehaviour
         // 세 가지 규칙 — 칸마다 따로
         (string head, string body)[] rules =
         {
-            ("최대 2번", "연달아 두 번까지\n쓸 수 있다"),
-            ("칸당 2초", "쓴 칸은 2초마다\n하나씩 다시 찬다"),
-            ("파란 칸", "HP바 아래 파란 칸이\n남은 횟수다"),
+            ("대시 무적", "Shift로 대시 중 무적\n스치면 저스트 회피!"),
+            ("저스트 회피", "회피 시 2.5초 100% 치명타\n+ 대시 쿨타임 65% 반환"),
+            ("필살기 Space", "처치·회피로 게이지 100%\nSpace로 sudo kill -9 발동!"),
         };
 
         const float W = 440f, H = 230f, Gap = 60f;
@@ -312,6 +307,11 @@ public class LabelTutorial : MonoBehaviour
         if (!proceed.interactable) return;
 
         Keyboard kb = Keyboard.current;
+        if (kb != null && kb.escapeKey.wasPressedThisFrame)
+        {
+            done = true;
+            return;
+        }
         if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
             Next();
     }

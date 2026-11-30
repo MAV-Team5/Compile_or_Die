@@ -79,6 +79,13 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
         baseScale = transform.localScale;
     }
 
+    static int eliteKillsThisRun;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetCountersOnReload() => eliteKillsThisRun = 0;
+
+    public static void ResetRunCounters() => eliteKillsThisRun = 0;
+
     void FixedUpdate()
     {
         if(isLive == false)
@@ -106,7 +113,7 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
         if (status == null) TryGetComponent(out status);
 
         // 둔화 같은 상태이상이 걸려 있으면 그만큼 느려진다. 없으면 배율이 1이라 그대로다
-        float moveSpeed = speed * (status != null ? status.SpeedMultiplier : 1f);
+        float moveSpeed = speed * (status != null ? status.SpeedMultiplier : 1f) * KernelOverdrive.EnemySpeedMultiplier(IsBoss);
 
         Vector2 dir = (target.position - rigid.position).normalized;
 
@@ -216,7 +223,9 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
 
     void OnEnable()
     {
-        target = GameManager.instance.player.GetComponent<Rigidbody2D>();
+        target = GameManager.instance != null && GameManager.instance.player != null
+            ? GameManager.instance.player.GetComponent<Rigidbody2D>()
+            : null;
         isLive = true;
         health = maxHealth;
         coll.enabled = true;
@@ -236,6 +245,7 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
         visual?.SetInvulnerableBadge(false);
         movementLocked = false;
         damageTakenMultiplier = 1f;
+        minHealthRatioFloor = 0f;
     }
 
     /// <summary>
@@ -249,6 +259,9 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
 
     /// <summary>살아 있는가. 죽는 연출이 도는 동안은 아직 켜져 있어도 false 다.</summary>
     public bool IsAlive => isLive;
+
+    /// <summary>방금 넉백·밀쳐내기 판정을 받아 이동이 잠깐 멈춰 있는가 (시너지 판정용).</summary>
+    public bool IsRecentlyDisplaced => moveSuppressRemain > 0f;
 
     /// <summary>지금 체력. 정렬 증강이 "가장 무거운 적" 을 고를 때 쓴다.</summary>
     public float Health => isLive ? health : 0f;
@@ -268,6 +281,12 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
     /// </summary>
     [System.NonSerialized] public float damageTakenMultiplier = 1f;
 
+    /// <summary>
+    /// 1페이즈 등에서 보스가 한 프레임 폭딜에 페이즈 전환 없이 즉사하지 않도록
+    /// 최소 체력 비율 하한(0~1)을 걸어 둔다. 0 이하면 제한 없음.
+    /// </summary>
+    [System.NonSerialized] public float minHealthRatioFloor;
+
     /// <summary>최대·현재 체력을 같은 배율로 늘린다 — 체력 비율은 그대로, 남은 체력만 커진다(보스 페이즈 전환용).</summary>
     public void ScaleHealth(float factor)
     {
@@ -278,6 +297,15 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
 
     /// <summary>잡몹인가. 오래 산 적 정리는 잡몹만 한다 — 엘리트는 상자를 들고 있다.</summary>
     public bool IsMinion => source == null || source.rank == EnemyData.Rank.Minion;
+
+    /// <summary>적의 등급.</summary>
+    public EnemyData.Rank Rank => source != null ? source.rank : EnemyData.Rank.Minion;
+
+    /// <summary>최종/중간 보스인가.</summary>
+    public bool IsBoss => source != null && source.rank == EnemyData.Rank.Boss;
+
+    /// <summary>전투형 엘리트인가 (DATA_BOX 같은 설치물 제외).</summary>
+    public bool IsElite => source != null && source.rank == EnemyData.Rank.Elite && source.countsAsKill && !source.stationary;
 
     /// <summary>
     /// 지금 무적인가. <see cref="DeadlockCycle"/> 처럼 적 자신이 한시적으로 켠다.
@@ -322,6 +350,7 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
         // 풀에서 재사용되므로 항상 다시 정해야 한다. 안 그러면 지난 개체의 웨이브로 집계된다
         waveIndex = wave;
         externalInvulnCount = 0;
+        minHealthRatioFloor = 0f;
         visual?.SetInvulnerableBadge(false);
 
         if (data == null)
@@ -346,10 +375,15 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
             anim.Update(0f);
         }
 
-        speed = data.speed * scale.Speed;
-        maxHealth = data.health * scale.Health;
+        float diffHp = data.stationary ? 1f : RunDifficulty.EnemyHealthScale;
+        float diffSpd = data.stationary ? 1f : RunDifficulty.EnemySpeedScale;
+        float diffDmg = data.stationary ? 1f : RunDifficulty.EnemyDamageScale;
+        float adaptiveHp = data.stationary ? 1f : AdaptiveHealthScaler.MultiplierFor(data.rank);
+
+        speed = data.speed * scale.Speed * diffSpd;
+        maxHealth = data.health * scale.Health * diffHp * adaptiveHp;
         health = maxHealth;
-        contactDamage = data.contactDamage * scale.Damage;
+        contactDamage = data.contactDamage * scale.Damage * diffDmg * 0.78f;
 
         spaceRadius = data.personalSpace * data.scale * scale.Size;
         separationStrength = data.separationStrength;
@@ -376,6 +410,9 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
             return;
 
         health -= amount * damageTakenMultiplier;
+
+        if (minHealthRatioFloor > 0f && maxHealth > 0f)
+            health = Mathf.Max(health, maxHealth * minHealthRatioFloor);
 
         if (health <= 0f)
         {
@@ -405,12 +442,79 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
         // 시체에 닿아서 피가 깎이면 안 된다
         if (coll != null) coll.enabled = false;
 
-        // 시체가 탐색풀에 남으면 증강이 시체를 겨누고, 강조 머터리얼이 사망 연출을 덮는다
-        if (TryGetComponent(out MarkerHolder marks)) marks.ClearAll();
+        // 시체가 탐색풀에 남으면 증강이 시체를 겨누고, 강조 머터리얼이 사망 연출을 덮는다.
+        // 표식을 지우기 전에 INDEXED GRAPH 시너지(표식 적 처치 시 연쇄 방전)를 먼저 확인한다.
+        bool wasMarked = TryGetComponent(out MarkerHolder marks) && marks.Count > 0;
+        SearchMark echoMark = wasMarked ? marks.BestMark() : null;
+        if (marks != null) marks.ClearAll();
+        if (wasMarked)
+        {
+            AugmentSynergy.TriggerIndexedGraphDeathArc(transform.position, maxHealth, transform);
+            AugmentConceptJuice.OnMarkedEnemyDied(transform.position, echoMark);
+        }
+
+        if (TryGetComponent(out LinkHolder lh) && lh.HasOwnerId("TREE"))
+            AugmentConceptJuice.OnTreeLeafDied(transform.position, maxHealth);
 
         // 상자 같은 설치물은 처치 수에 안 센다. 재화가 처치 수를 기준으로 계산되기 때문
         if (RunDirector.Current != null && (source == null || source.countsAsKill))
+        {
             RunDirector.Current.AddKill();
+            CombatMomentum.OnEnemyKilled(transform.position, source != null ? source.rank : EnemyData.Rank.Minion);
+            AugmentSynergy.OnEnemyKilled(transform.position);
+            KernelPatches.OnEnemyKilled(transform.position);
+
+            float chargeGain = IsBoss ? 0.25f
+                             : IsElite ? 0.08f
+                             : 0.012f;
+            KernelOverdrive.AddCharge(chargeGain);
+        }
+
+        if (IsElite)
+        {
+            eliteKillsThisRun++;
+            TimeControl.PulseHitStop(0.045f);
+            CameraJuice.Shake(0.36f, 0.22f);
+            CameraJuice.ZoomPunch(-0.28f, 0.2f);
+
+            Color gold = new(1f, 0.85f, 0.3f, 0.95f);
+            CombatVfx.SpawnRing(transform.position, 0.4f, 4.5f, 0.32f, gold);
+            CombatVfx.SpawnPixelBurst(transform.position, gold, 10, 6.2f, 0.28f, 0.22f, 58);
+            RunDirector.Current?.AddBits(15);
+
+            bool bonusReroll = (eliteKillsThisRun % 3) == 0;
+            if (bonusReroll) RunDirector.Current?.AddRerolls(1);
+
+            string callout = bonusReroll ? "ELITE PATCHED! +1 REROLL" : "ELITE PATCHED! +15 BIT";
+            CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 0.8f, callout, gold, 5.6f, 1.15f);
+            SynthSfx.PlayEliteDown();
+
+            if (LogManager.Instance != null)
+                LogManager.Instance.System(bonusReroll
+                    ? $"ELITE PATCHED ({source.displayName}) -> +15 BIT, +1 REROLL"
+                    : $"ELITE PATCHED ({source.displayName}) -> +15 BIT");
+        }
+        else if (IsStationary)
+        {
+            CameraJuice.Shake(0.14f, 0.10f);
+            Color gold = new(1f, 0.85f, 0.35f, 0.9f);
+            CombatVfx.SpawnRing(transform.position, 0.25f, 2.4f, 0.26f, gold);
+            CombatVfx.SpawnPixelBurst(transform.position, gold, 6, 4.5f, 0.22f, 0.18f, 57);
+            CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 0.6f, "DATA EXTRACTED!", gold, 4.8f, 0.85f);
+            KernelOverdrive.AddCharge(0.06f);
+        }
+        else if (IsBoss)
+        {
+            TimeControl.PulseHitStop(0.08f);
+            CameraJuice.Shake(0.75f, 0.45f);
+            CameraJuice.ZoomPunch(-0.5f, 0.35f);
+
+            Color gold = new(1f, 0.88f, 0.35f, 1f);
+            ScreenFeedbackOverlay.FlashAccent(gold, 0.55f, 0.45f);
+            CombatVfx.SpawnRing(transform.position, 0.8f, 10f, 0.55f, gold, 65);
+            CombatVfx.SpawnPixelBurst(transform.position, gold, 18, 8.5f, 0.42f, 0.30f, 66);
+            CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 1.2f, "PROCESS PURGED!", gold, 7.5f, 1.4f);
+        }
 
         DropLoot();
 

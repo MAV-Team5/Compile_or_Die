@@ -35,7 +35,7 @@ public static class DamageTextSpawner
         set { palette = value; searched = true; }
     }
 
-    public static void Show(float damage, Transform target, DamageTextStyle style)
+    public static void Show(float damage, Transform target, DamageTextStyle style, bool isCritical = false)
     {
         if (target == null) return;
 
@@ -45,7 +45,7 @@ public static class DamageTextSpawner
         GameObject go = pool.Get(PoolType.Effect, 0);
         go.transform.position = SpawnPosition(target, style.offset);
 
-        if (go.TryGetComponent(out DamageText text)) text.Initialize(damage, style);
+        if (go.TryGetComponent(out DamageText text)) text.Initialize(damage, style, isCritical);
     }
 
     /// <summary>스타일 없이 부르면 기본값. 옛 무기 경로 호환용.</summary>

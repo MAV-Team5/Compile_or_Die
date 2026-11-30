@@ -12,29 +12,41 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c7092d516a938fb4f9af137f71768f05, type: 3}
   m_Name: 003 Using SemiColon
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  displayName: "semicolon"
+  displayName: semicolon
   prefab: {fileID: 3469445803652378370, guid: d9e4054b61f8e4dfe9125c55c95d8765, type: 3}
   rank: 0
   health: 1
   speed: 1
   contactDamage: 1
   scale: 1
+  personalSpace: 0.5
+  separationStrength: 1
   animatorOverride: {fileID: 0}
+  hitFlashDuration: 0.07
   flipToFace: 1
   spawnMessage: 
   killMessages:
-  - "stray ';' removed."
-  - "empty statement deleted."
-  - "redundant {name} cleaned."
+  - stray ';' removed.
+  - empty statement deleted.
+  - redundant {name} cleaned.
   - "for(;;) \u2014 loop exited."
   killLog: 1
   deathState: 
   deathDuration: 0
+  deathStyle: 3
+  deathFx:
+    vfx: {fileID: 0}
+    vfxScale: 1
+    scaleWithRange: 1
+    sfx: {fileID: 0}
+    sfxVolume: 1
+    sfxTier: 1
+    attachToSource: 0
+    motionParameter: 
+    motionValue: 1
   deathClips:
-  - {fileID: 8300000, guid: 380646074dc24d96a5df3c49a8707adb, type: 3}
-  - {fileID: 8300000, guid: 7e4a57e7eb9f45198a1a9f712a822859, type: 3}
-  - {fileID: 8300000, guid: 18f7896aebb3437dab3302bf7b5ecbc0, type: 3}
-  - {fileID: 8300000, guid: 0122e848c5e0433496c2af8e99aec182, type: 3}
+  - {fileID: 8300000, guid: f00504af59edb4cac981826436cc25bb, type: 3}
+  - {fileID: 8300000, guid: 9d83e9babf6d34fc8af60555e496eacf, type: 3}
   deathVolume: 0.55
   deathTier: 0
   deathInterval: 0.08

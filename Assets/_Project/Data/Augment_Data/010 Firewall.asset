@@ -19,10 +19,11 @@ MonoBehaviour:
   category: 4
   exclusiveTo: {fileID: 0}
   tags: 020000000b000000170000001f000000
-  icon: {fileID: 4684117448244706805, guid: 59d65bea304ac40a585b42e8631256e9, type: 3}
-  descriptionTemplate: "\uCFE8\uD0C0\uC784\uB9C8\uB2E4 \uC8FC\uC704\uC801\uC5D0\uAC8C
-    \uB370\uBBF8\uC9C0\uB97C \uC8FC\uACE0 \uBC00\uC5B4\uB0B8\uB2E4.\n\uD53C\uD574\uB7C9\t:
-    {damage}\n\uCFE8\uD0C0\uC784\t: {cooldown}\n\uBC94\uC704\t: {effectRange}"
+  icon: {fileID: 21300000, guid: 59d65bea304ac40a585b42e8631256e9, type: 3}
+  descriptionTemplate: "\uC8FC\uAE30\uC801\uC73C\uB85C \uD654\uC5FC \uBC29\uD654\uBCBD
+    \uD30C\uB3D9\uC744 \uD3BC\uCCD0 \uC8FC\uBCC0 \uC801\uC5D0\uAC8C \uD53C\uD574\uB97C
+    \uC8FC\uACE0 \uAC15\uD558\uAC8C \uBC00\uC5B4\uB0B8\uB2E4.\n\uD53C\uD574\uB7C9
+    : {damage}  |  \uCFE8\uD0C0\uC784 : {cooldown}  |  \uBC94\uC704 : {effectRange}"
   rootAugment: {fileID: 0}
   requiredRootLevel: 0
   extensionSlot: 
@@ -127,8 +128,8 @@ MonoBehaviour:
           vfx: {fileID: 0}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 8300000, guid: 22301bb0d86f494eb5aa9b4d403d1250, type: 3}
-          sfxVolume: 0.55
+          sfx: {fileID: 8300000, guid: f4f32178b53be4c3f860dcf18391750f, type: 3}
+          sfxVolume: 0.56
           sfxTier: 0
           attachToSource: 0
           motionParameter: 
@@ -157,8 +158,8 @@ MonoBehaviour:
           vfx: {fileID: 0}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 8300000, guid: 22301bb0d86f494eb5aa9b4d403d1250, type: 3}
-          sfxVolume: 0.55
+          sfx: {fileID: 8300000, guid: c5f1cb614a6ce46f18bfc13fe6cd9ae4, type: 3}
+          sfxVolume: 0.54
           sfxTier: 0
           attachToSource: 0
           motionParameter: 

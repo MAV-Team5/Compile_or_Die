@@ -181,6 +181,9 @@ public class TrojanMimic : MonoBehaviour
             anim.SetBool(revealedParameter, true);
 
         revealFx.PlayAt(transform.position, default, 0f, transform);
+        CombatVfx.SpawnRing(transform.position, 0.35f, 2.8f, revealDuration, TelegraphTint, 45);
+        CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 0.9f, "TROJAN!", TelegraphTint, 4.8f, 0.75f);
+        CameraJuice.Shake(0.20f, 0.14f);
         SfxPlayer.Play(revealClip, 0.9f, 0.05f, SfxTier.Hazard);
     }
 

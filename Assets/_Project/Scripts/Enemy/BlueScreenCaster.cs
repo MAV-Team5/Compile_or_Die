@@ -139,7 +139,7 @@ public class BlueScreenCaster : MonoBehaviour
             }
 
             // FAILED 까지 도달 = UI 번쩍임 신호만 보낸다. 게이지 자체는 시간 기반으로 따로 찬다
-            BlueScreenGauge.Instance.NotifyCastCompleted();
+            BlueScreenGauge.Instance?.NotifyCastCompleted();
 
             // 할로윈 스킨: 시전이 끝난 순간이 공격 동작이다
             HalloweenSkin.SetCharging(this, false);

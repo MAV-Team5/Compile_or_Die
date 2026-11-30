@@ -25,17 +25,23 @@ public class AugmentTooltip : MonoBehaviour
 
     /// <summary>지금 설명 중인 증강. 다른 슬롯으로 넘어가면 갈아끼운다.</summary>
     AugmentRunner shown;
+    RectTransform shownSlot;
 
     /// <summary>마지막으로 글을 만든 레벨. 레벨업하면 다시 만든다.</summary>
     int builtLevel = -1;
+    float refreshTimer;
 
     // ── 조립 ──────────────────────────────────────────────
 
     /// <summary>GameHud 가 캔버스를 만들고 나서 한 번 부른다.</summary>
     public static AugmentTooltip Create(Canvas canvas, UiTheme theme, TMP_FontAsset font,
-                                        float width = 560f)
+                                        float width = 760f)
     {
-        Image border = UiFactory.CreateImage("AugmentTooltip", canvas.transform, theme.line);
+        if (theme != null && theme.mono != null) font = theme.mono;
+
+        Image border = UiFactory.CreateImage("AugmentTooltip", canvas.transform, TerminalUi.TerminalCyan);
+        border.sprite = TerminalUi.GetBevelFrameSprite();
+        border.type = Image.Type.Sliced;
         border.raycastTarget = false;   // 툴팁이 마우스를 가로채면 슬롯에서 바로 벗어난다
 
         AugmentTooltip tip = border.gameObject.AddComponent<AugmentTooltip>();
@@ -53,19 +59,19 @@ public class AugmentTooltip : MonoBehaviour
         var fit = border.gameObject.AddComponent<ContentSizeFitter>();
         fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        Frame(border.gameObject, padding: 3);
+        Frame(border.gameObject, padding: 5);
 
-        Image inner = UiFactory.CreateImage("Inner", border.transform, theme.surface);
+        Image inner = UiFactory.CreateImage("Inner", border.transform, TerminalUi.CardFace);
         inner.raycastTarget = false;
 
         var innerFit = inner.gameObject.AddComponent<ContentSizeFitter>();
         innerFit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        Frame(inner.gameObject, padding: 16, spacing: 4);
+        Frame(inner.gameObject, padding: 24, spacing: 8);
 
-        tip.nameText = Line(inner.transform, font, 34f, theme.text, FontStyles.Bold);
-        tip.levelText = Line(inner.transform, font, 24f, theme.dim, FontStyles.Normal);
-        tip.bodyText = Line(inner.transform, font, 26f, theme.text, FontStyles.Normal);
+        tip.nameText = Line(inner.transform, font, 44f, theme.text, FontStyles.Bold);
+        tip.levelText = Line(inner.transform, font, 30f, theme.dim, FontStyles.Normal);
+        tip.bodyText = Line(inner.transform, font, 32f, theme.text, FontStyles.Normal);
 
         Current = tip;
         border.gameObject.SetActive(false);
@@ -123,26 +129,36 @@ public class AugmentTooltip : MonoBehaviour
         if (Current == null || Current.shown != runner) return;
 
         Current.shown = null;
+        Current.shownSlot = null;
         Current.root.gameObject.SetActive(false);
     }
 
     void Open(AugmentRunner runner, RectTransform slot)
     {
         shown = runner;
+        shownSlot = slot;
         builtLevel = -1;   // 다른 증강으로 갈아탔으니 글을 새로 만든다
+        refreshTimer = 0.25f;
 
         root.gameObject.SetActive(true);
         root.SetAsLastSibling();
 
-        PlaceNear(slot);
         Rebuild();
+        PlaceNear(slot);
     }
 
     void Update()
     {
-        // 훑어보는 도중 레벨이 오르면 숫자가 바뀌어야 한다
-        if (shown != null && shown.Instance != null && shown.Instance.Level != builtLevel)
+        if (shown == null || shown.Instance == null) return;
+
+        // 훑어보는 도중 레벨이 오르거나 실시간 피해량이 변하면 주기적으로 갱신한다
+        refreshTimer -= Time.unscaledDeltaTime;
+        if (shown.Instance.Level != builtLevel || refreshTimer <= 0f)
+        {
+            refreshTimer = 0.25f;
             Rebuild();
+            if (shownSlot != null) PlaceNear(shownSlot);
+        }
     }
 
     void Rebuild()
@@ -158,8 +174,20 @@ public class AugmentTooltip : MonoBehaviour
         levelText.text = $"[ {AugmentCardView.CategoryLabel(data.category)} ]  Lv {inst.Level}"
                        + (inst.Level >= inst.MaxLevel ? "  (MAX)" : "");
 
-        // 지금 레벨의 값만 보여준다. 다음 레벨과의 비교는 선택 카드가 할 일이다
-        bodyText.text = AugmentText.Describe(data, inst.Level);
+        var sb = new System.Text.StringBuilder();
+        sb.Append(AugmentText.Describe(data, inst.Level));
+
+        if (RunStats.TryGetEntry(inst, out RunStats.Entry entry) && entry.Hits > 0)
+        {
+            float share = RunStats.ShareOf(entry) * 100f;
+            sb.Append($"\n\n<color=#8AE68A>누적 피해 {entry.TotalDamage:N0} ({share:0.0}%) · 평균 {entry.PerHit:0.#}</color>");
+        }
+
+        string syn = AugmentSynergy.DescribeSynergiesFor(data);
+        if (!string.IsNullOrEmpty(syn))
+            sb.Append($"\n{syn}");
+
+        bodyText.text = sb.ToString();
     }
 
     /// <summary>

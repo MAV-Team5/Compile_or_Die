@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Stage 01
   stageId: 1
   backgroundPrefab: {fileID: 731202862171851470, guid: 8ac44f1dafcc4834aba41f2c32b9f582, type: 3}
+  chiikawaEvent: 0
   bootLines:
   - $ gcc -o stage_01 main.c
   - '> compiling ...'
@@ -23,360 +24,515 @@ MonoBehaviour:
   waves:
   - label: Act 1 - DDoS Steady Packs
     startAt: 0
-    duration: 70
+    duration: 60
     enemy: {fileID: 11400000, guid: 88880030000000000000000000000030, type: 2}
-    interval: 4
-    burst: 4
+    interval: 2.8
+    burst: 5
     maxSpawns: 0
     clusterSpawn: 1
     clusterRadius: 2.5
     healthScale: 1
-    speedScale: 0.9
-    damageScale: 0.75
+    speedScale: 0.95
+    damageScale: 1
     sizeScale: 0.85
     expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
     expPerKill: 1
   - label: Act 1 - MemoryLeak Intro
-    startAt: 14
-    duration: 16
+    startAt: 10
+    duration: 22
     enemy: {fileID: 11400000, guid: d1b2c3d4e5f64789a012345678901201, type: 2}
-    interval: 5
+    interval: 4.5
     burst: 1
-    maxSpawns: 3
+    maxSpawns: 4
     clusterSpawn: 0
     clusterRadius: 2.5
     healthScale: 1
     speedScale: 1
-    damageScale: 0.75
+    damageScale: 1
     sizeScale: 1.15
     expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
     expPerKill: 2
   - label: Act 1 - XSS Intro
-    startAt: 22
-    duration: 16
+    startAt: 18
+    duration: 22
     enemy: {fileID: 11400000, guid: e1a2b3c4d5e64789a012345678905501, type: 2}
-    interval: 5
+    interval: 4.2
     burst: 1
-    maxSpawns: 3
+    maxSpawns: 4
     clusterSpawn: 0
     clusterRadius: 2.5
     healthScale: 1
     speedScale: 1
-    damageScale: 0.75
+    damageScale: 1
     sizeScale: 1
     expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
     expPerKill: 2
-  - label: Act 1 - Overheat Intro
-    startAt: 30
-    duration: 16
-    enemy: {fileID: 11400000, guid: d1b2c3d4e5f64789a012345678901202, type: 2}
-    interval: 6
+  - label: Act 1 - DATA_BOX
+    startAt: 25
+    duration: 40
+    enemy: {fileID: 11400000, guid: f6d29f096f26c8a47b7e35751d1f3ef9, type: 2}
+    interval: 28
     burst: 1
     maxSpawns: 2
     clusterSpawn: 0
     clusterRadius: 2.5
-    healthScale: 1
-    speedScale: 1
-    damageScale: 0.75
-    sizeScale: 1.15
-    expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
-    expPerKill: 2
-  - label: Act 1 - DATA_BOX
-    startAt: 30
-    duration: 40
-    enemy: {fileID: 11400000, guid: f6d29f096f26c8a47b7e35751d1f3ef9, type: 2}
-    interval: 30
-    burst: 1
-    maxSpawns: 2
     healthScale: 1
     speedScale: 1
     damageScale: 1
     sizeScale: 1
     expOrb: {fileID: 0}
     expPerKill: 0
-  - label: Act 1 - Trojan Intro
-    startAt: 42
-    duration: 18
-    enemy: {fileID: 11400000, guid: 77770030000000000000000000000030, type: 2}
-    interval: 8
+  - label: Act 1 - Overheat Intro
+    startAt: 26
+    duration: 22
+    enemy: {fileID: 11400000, guid: d1b2c3d4e5f64789a012345678901202, type: 2}
+    interval: 5.2
     burst: 1
-    maxSpawns: 2
+    maxSpawns: 3
+    clusterSpawn: 0
+    clusterRadius: 2.5
     healthScale: 1
-    speedScale: 1
-    damageScale: 0.75
+    speedScale: 1.05
+    damageScale: 1
+    sizeScale: 1.15
+    expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
+    expPerKill: 2
+  - label: Act 1 - Trojan Intro
+    startAt: 35
+    duration: 20
+    enemy: {fileID: 11400000, guid: 77770030000000000000000000000030, type: 2}
+    interval: 7
+    burst: 1
+    maxSpawns: 3
+    clusterSpawn: 0
+    clusterRadius: 2.5
+    healthScale: 1
+    speedScale: 1.05
+    damageScale: 1
     sizeScale: 1
     expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
     expPerKill: 2
-  - label: Act 1 Elite - DeadLock Showcase
-    startAt: 56
+  - label: Act 1 - Mini Surge DDoS
+    startAt: 46
+    duration: 10
+    enemy: {fileID: 11400000, guid: 88880030000000000000000000000030, type: 2}
+    interval: 1.8
+    burst: 6
+    maxSpawns: 0
+    clusterSpawn: 1
+    clusterRadius: 2.5
+    healthScale: 1.1
+    speedScale: 1.05
+    damageScale: 1.05
+    sizeScale: 0.85
+    expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
+    expPerKill: 1
+  - label: Act 1 - Mini Surge Overheat
+    startAt: 48
+    duration: 8
+    enemy: {fileID: 11400000, guid: d1b2c3d4e5f64789a012345678901202, type: 2}
+    interval: 3.5
+    burst: 1
+    maxSpawns: 3
+    clusterSpawn: 0
+    clusterRadius: 2.5
+    healthScale: 1.1
+    speedScale: 1.05
+    damageScale: 1.05
+    sizeScale: 1.15
+    expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
+    expPerKill: 2
+  - label: Act 1 Elite - DeadLock
+    startAt: 52
     duration: 6
     enemy: {fileID: 11400000, guid: 25a23036b96e55b4d8877e8db12bac04, type: 2}
     interval: 6
     burst: 1
     maxSpawns: 1
-    healthScale: 1.1
+    clusterSpawn: 0
+    clusterRadius: 2.5
+    healthScale: 1.2
     speedScale: 1
-    damageScale: 0.85
+    damageScale: 1.05
     sizeScale: 1
     expOrb: {fileID: 4929590294121933457, guid: 2090b89cc3e3ef34da55f73a6b2ae00c, type: 3}
     expPerKill: 2
-  - label: Act 1 Elite - BlueScreen Showcase
-    startAt: 63
+  - label: Act 1 Elite - BlueScreen
+    startAt: 58
     duration: 6
     enemy: {fileID: 11400000, guid: 0dd3652b83aa942e0bd7d6c689058f77, type: 2}
     interval: 6
     burst: 1
     maxSpawns: 1
-    healthScale: 1.1
-    speedScale: 1
-    damageScale: 0.85
+    clusterSpawn: 0
+    clusterRadius: 2.5
+    healthScale: 1.2
+    speedScale: 1.05
+    damageScale: 1.05
     sizeScale: 1
     expOrb: {fileID: 4929590294121933457, guid: 2090b89cc3e3ef34da55f73a6b2ae00c, type: 3}
     expPerKill: 2
   - label: Act 2 Base - DDoS
-    startAt: 70
-    duration: 0
+    startAt: 60
+    duration: 60
     enemy: {fileID: 11400000, guid: 88880030000000000000000000000030, type: 2}
-    interval: 2.8
-    burst: 6
+    interval: 2.3
+    burst: 7
     maxSpawns: 0
     clusterSpawn: 1
     clusterRadius: 2.5
     healthScale: 1.5
     speedScale: 1.05
-    damageScale: 0.9
+    damageScale: 1.15
     sizeScale: 0.85
     expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
     expPerKill: 1
   - label: Act 2 Base - MemoryLeak
-    startAt: 70
-    duration: 0
+    startAt: 60
+    duration: 60
     enemy: {fileID: 11400000, guid: d1b2c3d4e5f64789a012345678901201, type: 2}
-    interval: 5.5
+    interval: 4.5
     burst: 1
     maxSpawns: 0
     clusterSpawn: 0
     clusterRadius: 2.5
     healthScale: 1.5
     speedScale: 1.05
-    damageScale: 0.9
+    damageScale: 1.15
     sizeScale: 1.15
     expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
     expPerKill: 2
   - label: Act 2 Base - XSS
-    startAt: 70
-    duration: 0
+    startAt: 60
+    duration: 60
     enemy: {fileID: 11400000, guid: e1a2b3c4d5e64789a012345678905501, type: 2}
-    interval: 5
+    interval: 4
     burst: 1
     maxSpawns: 0
     clusterSpawn: 0
     clusterRadius: 2.5
-    healthScale: 1.2
-    speedScale: 1
-    damageScale: 0.9
+    healthScale: 1.3
+    speedScale: 1.05
+    damageScale: 1.15
     sizeScale: 1
     expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
     expPerKill: 2
   - label: Act 2 Base - Overheat
-    startAt: 70
-    duration: 0
+    startAt: 60
+    duration: 60
     enemy: {fileID: 11400000, guid: d1b2c3d4e5f64789a012345678901202, type: 2}
-    interval: 7
+    interval: 5.2
     burst: 1
     maxSpawns: 0
     clusterSpawn: 0
     clusterRadius: 2.5
     healthScale: 1.4
-    speedScale: 1.05
-    damageScale: 0.9
+    speedScale: 1.1
+    damageScale: 1.15
     sizeScale: 1.15
     expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
     expPerKill: 2
   - label: Act 2 Base - DATA_BOX
-    startAt: 70
-    duration: 0
+    startAt: 65
+    duration: 90
     enemy: {fileID: 11400000, guid: f6d29f096f26c8a47b7e35751d1f3ef9, type: 2}
-    interval: 22
+    interval: 20
     burst: 1
     maxSpawns: 0
+    clusterSpawn: 0
+    clusterRadius: 2.5
     healthScale: 1
     speedScale: 1
     damageScale: 1
     sizeScale: 1
     expOrb: {fileID: 0}
     expPerKill: 0
-  - label: Act 2 Base - Trojan
-    startAt: 80
-    duration: 0
-    enemy: {fileID: 11400000, guid: 77770030000000000000000000000030, type: 2}
-    interval: 16
-    burst: 1
-    maxSpawns: 0
-    healthScale: 1.3
-    speedScale: 1.05
-    damageScale: 0.9
-    sizeScale: 1
-    expOrb: {fileID: 4929590294121933457, guid: 2090b89cc3e3ef34da55f73a6b2ae00c, type: 3}
-    expPerKill: 1
-  - label: Act 2 Base - BlueScreen
-    startAt: 90
-    duration: 0
-    enemy: {fileID: 11400000, guid: 0dd3652b83aa942e0bd7d6c689058f77, type: 2}
-    interval: 22
-    burst: 1
-    maxSpawns: 0
-    healthScale: 1.3
-    speedScale: 1.05
-    damageScale: 0.95
-    sizeScale: 1.1
-    expOrb: {fileID: 4929590294121933457, guid: 2090b89cc3e3ef34da55f73a6b2ae00c, type: 3}
-    expPerKill: 2
   - label: Surge 1 - DDoS Rush
-    startAt: 70
-    duration: 15
-    enemy: {fileID: 11400000, guid: 88880030000000000000000000000030, type: 2}
-    interval: 1.5
-    burst: 8
-    maxSpawns: 0
-    clusterSpawn: 1
-    clusterRadius: 2.5
-    healthScale: 1.4
-    speedScale: 1.1
-    damageScale: 0.85
-    sizeScale: 0.85
-    expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
-    expPerKill: 1
-  - label: Surge 2 - DDoS Rush
-    startAt: 98
-    duration: 12
+    startAt: 66
+    duration: 14
     enemy: {fileID: 11400000, guid: 88880030000000000000000000000030, type: 2}
     interval: 1.4
     burst: 8
     maxSpawns: 0
     clusterSpawn: 1
     clusterRadius: 2.5
-    healthScale: 1.7
-    speedScale: 1.15
-    damageScale: 0.95
+    healthScale: 1.5
+    speedScale: 1.12
+    damageScale: 1.15
     sizeScale: 0.85
     expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
     expPerKill: 1
-  - label: Surge 2 - XSS Rush
-    startAt: 98
+  - label: Surge 1 - Overheat Detach
+    startAt: 68
     duration: 12
+    enemy: {fileID: 11400000, guid: d1b2c3d4e5f64789a012345678901202, type: 2}
+    interval: 3.8
+    burst: 1
+    maxSpawns: 0
+    clusterSpawn: 0
+    clusterRadius: 2.5
+    healthScale: 1.5
+    speedScale: 1.12
+    damageScale: 1.15
+    sizeScale: 1.15
+    expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
+    expPerKill: 2
+  - label: Act 2 Base - Trojan
+    startAt: 75
+    duration: 45
+    enemy: {fileID: 11400000, guid: 77770030000000000000000000000030, type: 2}
+    interval: 12
+    burst: 1
+    maxSpawns: 0
+    clusterSpawn: 0
+    clusterRadius: 2.5
+    healthScale: 1.4
+    speedScale: 1.1
+    damageScale: 1.15
+    sizeScale: 1
+    expOrb: {fileID: 4929590294121933457, guid: 2090b89cc3e3ef34da55f73a6b2ae00c, type: 3}
+    expPerKill: 1
+  - label: Act 2 Base - BlueScreen
+    startAt: 84
+    duration: 36
+    enemy: {fileID: 11400000, guid: 0dd3652b83aa942e0bd7d6c689058f77, type: 2}
+    interval: 18
+    burst: 1
+    maxSpawns: 0
+    clusterSpawn: 0
+    clusterRadius: 2.5
+    healthScale: 1.4
+    speedScale: 1.05
+    damageScale: 1.15
+    sizeScale: 1.1
+    expOrb: {fileID: 4929590294121933457, guid: 2090b89cc3e3ef34da55f73a6b2ae00c, type: 3}
+    expPerKill: 2
+  - label: Surge 2 - XSS Crossfire
+    startAt: 88
+    duration: 14
     enemy: {fileID: 11400000, guid: e1a2b3c4d5e64789a012345678905501, type: 2}
-    interval: 2.5
+    interval: 2.3
     burst: 2
     maxSpawns: 0
     clusterSpawn: 0
     clusterRadius: 2.5
-    healthScale: 1.3
-    speedScale: 1.05
-    damageScale: 0.95
+    healthScale: 1.4
+    speedScale: 1.08
+    damageScale: 1.2
     sizeScale: 1
+    expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
+    expPerKill: 2
+  - label: Surge 2 - Trojan Ambush
+    startAt: 90
+    duration: 12
+    enemy: {fileID: 11400000, guid: 77770030000000000000000000000030, type: 2}
+    interval: 4.5
+    burst: 1
+    maxSpawns: 0
+    clusterSpawn: 0
+    clusterRadius: 2.5
+    healthScale: 1.5
+    speedScale: 1.12
+    damageScale: 1.2
+    sizeScale: 1.05
     expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
     expPerKill: 2
   - label: Surge 3 - DeadLock Wall
     startAt: 105
-    duration: 2
+    duration: 4
     enemy: {fileID: 11400000, guid: 25a23036b96e55b4d8877e8db12bac04, type: 2}
     interval: 2
     burst: 2
     maxSpawns: 2
+    clusterSpawn: 0
+    clusterRadius: 2.5
     healthScale: 1.6
-    speedScale: 0.9
-    damageScale: 1
+    speedScale: 0.95
+    damageScale: 1.2
     sizeScale: 1.15
     expOrb: {fileID: 4929590294121933457, guid: 2090b89cc3e3ef34da55f73a6b2ae00c, type: 3}
     expPerKill: 2
-  - label: Surge 4 - DDoS Rush
-    startAt: 125
-    duration: 12
+  - label: Surge 3 - BlueScreen Duo
+    startAt: 106
+    duration: 6
+    enemy: {fileID: 11400000, guid: 0dd3652b83aa942e0bd7d6c689058f77, type: 2}
+    interval: 5
+    burst: 2
+    maxSpawns: 2
+    clusterSpawn: 0
+    clusterRadius: 2.5
+    healthScale: 1.5
+    speedScale: 1.05
+    damageScale: 1.2
+    sizeScale: 1.1
+    expOrb: {fileID: 4929590294121933457, guid: 2090b89cc3e3ef34da55f73a6b2ae00c, type: 3}
+    expPerKill: 2
+  - label: Act 3 Base - DDoS
+    startAt: 120
+    duration: 55
     enemy: {fileID: 11400000, guid: 88880030000000000000000000000030, type: 2}
-    interval: 1.3
+    interval: 1.9
     burst: 8
     maxSpawns: 0
     clusterSpawn: 1
     clusterRadius: 2.5
-    healthScale: 2
+    healthScale: 1.9
     speedScale: 1.15
-    damageScale: 1
+    damageScale: 1.32
     sizeScale: 0.85
     expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
     expPerKill: 1
-  - label: Surge 4 - Overheat Rush
-    startAt: 125
-    duration: 12
-    enemy: {fileID: 11400000, guid: d1b2c3d4e5f64789a012345678901202, type: 2}
-    interval: 3.5
+  - label: Act 3 Base - MemoryLeak
+    startAt: 120
+    duration: 55
+    enemy: {fileID: 11400000, guid: d1b2c3d4e5f64789a012345678901201, type: 2}
+    interval: 3.8
     burst: 1
     maxSpawns: 0
     clusterSpawn: 0
     clusterRadius: 2.5
-    healthScale: 1.7
-    speedScale: 1.1
-    damageScale: 1
+    healthScale: 1.8
+    speedScale: 1.12
+    damageScale: 1.32
     sizeScale: 1.15
     expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
     expPerKill: 2
-  - label: Surge 5 - DDoS Climax
-    startAt: 155
-    duration: 15
+  - label: Surge 4 - DDoS Flood
+    startAt: 122
+    duration: 14
     enemy: {fileID: 11400000, guid: 88880030000000000000000000000030, type: 2}
-    interval: 1.2
-    burst: 10
+    interval: 1.1
+    burst: 9
     maxSpawns: 0
     clusterSpawn: 1
     clusterRadius: 2.5
-    healthScale: 2.3
-    speedScale: 1.2
-    damageScale: 1
+    healthScale: 2
+    speedScale: 1.18
+    damageScale: 1.35
     sizeScale: 0.85
     expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
     expPerKill: 1
-  - label: Surge 5 - XSS Climax
-    startAt: 155
-    duration: 15
-    enemy: {fileID: 11400000, guid: e1a2b3c4d5e64789a012345678905501, type: 2}
-    interval: 2.5
+  - label: Surge 4 - Overheat Swarm
+    startAt: 122
+    duration: 14
+    enemy: {fileID: 11400000, guid: d1b2c3d4e5f64789a012345678901202, type: 2}
+    interval: 2.6
     burst: 2
     maxSpawns: 0
     clusterSpawn: 0
     clusterRadius: 2.5
-    healthScale: 1.6
+    healthScale: 1.8
+    speedScale: 1.15
+    damageScale: 1.35
+    sizeScale: 1.15
+    expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
+    expPerKill: 2
+  - label: Surge 5 - Elite Pressure
+    startAt: 140
+    duration: 14
+    enemy: {fileID: 11400000, guid: 0dd3652b83aa942e0bd7d6c689058f77, type: 2}
+    interval: 6.5
+    burst: 2
+    maxSpawns: 0
+    clusterSpawn: 0
+    clusterRadius: 2.5
+    healthScale: 1.7
     speedScale: 1.1
-    damageScale: 1
+    damageScale: 1.35
+    sizeScale: 1.1
+    expOrb: {fileID: 4929590294121933457, guid: 2090b89cc3e3ef34da55f73a6b2ae00c, type: 3}
+    expPerKill: 2
+  - label: Surge 5 - Trojan Pack
+    startAt: 140
+    duration: 14
+    enemy: {fileID: 11400000, guid: 77770030000000000000000000000030, type: 2}
+    interval: 4.5
+    burst: 2
+    maxSpawns: 0
+    clusterSpawn: 0
+    clusterRadius: 2.5
+    healthScale: 1.8
+    speedScale: 1.15
+    damageScale: 1.35
+    sizeScale: 1.1
+    expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
+    expPerKill: 2
+  - label: Surge 6 - DDoS Climax
+    startAt: 156
+    duration: 18
+    enemy: {fileID: 11400000, guid: 88880030000000000000000000000030, type: 2}
+    interval: 1
+    burst: 11
+    maxSpawns: 0
+    clusterSpawn: 1
+    clusterRadius: 2.5
+    healthScale: 2.3
+    speedScale: 1.22
+    damageScale: 1.4
+    sizeScale: 0.85
+    expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
+    expPerKill: 1
+  - label: Surge 6 - XSS Climax
+    startAt: 156
+    duration: 18
+    enemy: {fileID: 11400000, guid: e1a2b3c4d5e64789a012345678905501, type: 2}
+    interval: 2.2
+    burst: 3
+    maxSpawns: 0
+    clusterSpawn: 0
+    clusterRadius: 2.5
+    healthScale: 1.7
+    speedScale: 1.12
+    damageScale: 1.4
     sizeScale: 1
     expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
     expPerKill: 2
-  - label: Surge 5 - Trojan Climax
-    startAt: 155
-    duration: 15
-    enemy: {fileID: 11400000, guid: 77770030000000000000000000000030, type: 2}
-    interval: 5
-    burst: 1
+  - label: Surge 6 - Overheat Climax
+    startAt: 156
+    duration: 18
+    enemy: {fileID: 11400000, guid: d1b2c3d4e5f64789a012345678901202, type: 2}
+    interval: 3
+    burst: 2
     maxSpawns: 0
-    healthScale: 1.7
-    speedScale: 1.1
-    damageScale: 1
+    clusterSpawn: 0
+    clusterRadius: 2.5
+    healthScale: 1.9
+    speedScale: 1.18
+    damageScale: 1.4
+    sizeScale: 1.15
+    expOrb: {fileID: 4929590294121933457, guid: 55815e9048a59d7428de5b0b235d674b, type: 3}
+    expPerKill: 2
+  - label: Surge 6 - Trojan Climax
+    startAt: 156
+    duration: 18
+    enemy: {fileID: 11400000, guid: 77770030000000000000000000000030, type: 2}
+    interval: 4.2
+    burst: 2
+    maxSpawns: 0
+    clusterSpawn: 0
+    clusterRadius: 2.5
+    healthScale: 1.8
+    speedScale: 1.15
+    damageScale: 1.4
     sizeScale: 1.1
     expOrb: {fileID: 4929590294121933457, guid: 2090b89cc3e3ef34da55f73a6b2ae00c, type: 3}
     expPerKill: 2
   bosses:
   - enemy: {fileID: 11400000, guid: e2df87aa3c16449ca819f46b1018aed6, type: 2}
     nameOverride: Ransomware
-    atSeconds: 140
+    atSeconds: 180
     spawnDistance: 20
     endsRun: 1
-    healthScale: 1250
-    speedScale: 0.8
-    damageScale: 10
+    healthScale: 1600
+    speedScale: 1.15
+    damageScale: 12
     sizeScale: 3.5
   augmentPool: {fileID: 11400000, guid: 14de165c4bff2634d9c9cf1b6bf1927e, type: 2}
   earlyPool: {fileID: 11400000, guid: 810f155434854e04885d306eec023c98, type: 2}
   earlyPoolUntilLevel: 5
-  startingRerolls: 9
+  startingRerolls: 3
   killValue: 1
   timeValue: 0.5
   clearBonus: 100
+  playerSpeedScale: 1
+  playerDamageScale: 1

@@ -91,6 +91,7 @@ public class PartitionEffect : EffectModule
         float pivotHealth = pivot.Health;
 
         pivotFx.PlayAt(center, run.Left, range, pivot.transform);
+        AugmentConceptJuice.OnQuickSortSplit(center, run.Left, range);
 
         var lower = new List<Enemy>();
         var higher = new List<Enemy>();

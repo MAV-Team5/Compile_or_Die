@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -28,6 +29,15 @@ public static class PlayerProgress
 
         /// <summary>HardwareKind 순서대로 지금 적용 중인 레벨. 구매 레벨을 넘지 않는다.</summary>
         public int[] active;
+
+        // 누적 기록 및 업적 (옛 세이브와 호환)
+        public int totalRuns;
+        public int totalClears;
+        public int totalKills;
+        public int bestStreak;
+        public int bestKills;
+        public int totalEvades;
+        public List<string> achievements;
     }
 
     static Data data;
@@ -38,6 +48,49 @@ public static class PlayerProgress
     public static int Bits
     {
         get { Ensure(); return data.bits; }
+    }
+
+    public static int BestStreak { get { Ensure(); return data.bestStreak; } }
+    public static int BestKills { get { Ensure(); return data.bestKills; } }
+    public static int TotalClears { get { Ensure(); return data.totalClears; } }
+    public static int UnlockedAchievementCount { get { Ensure(); return data.achievements.Count; } }
+
+    public static bool HasAchievement(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return false;
+        Ensure();
+        return data.achievements.Contains(id);
+    }
+
+    /// <summary>미해금 업적이면 등록하고 보상 비트를 즉시 지급·저장한다.</summary>
+    public static bool TryUnlockAchievement(string id, int bonusBits)
+    {
+        if (string.IsNullOrEmpty(id)) return false;
+        Ensure();
+        if (data.achievements.Contains(id)) return false;
+
+        data.achievements.Add(id);
+        if (bonusBits > 0) data.bits += bonusBits;
+        Save();
+        return true;
+    }
+
+    /// <summary>런 종료 시 누적·최고 기록을 갱신한다. 진짜 런 종료(Finish)에서만 부른다.</summary>
+    public static void RecordRun(bool cleared, int kills, int streak, int evades, out bool newBestStreak, out bool newBestKills)
+    {
+        Ensure();
+        data.totalRuns++;
+        if (cleared) data.totalClears++;
+        data.totalKills += Mathf.Max(0, kills);
+        data.totalEvades += Mathf.Max(0, evades);
+
+        newBestStreak = streak > data.bestStreak && streak >= 5;
+        if (streak > data.bestStreak) data.bestStreak = streak;
+
+        newBestKills = kills > data.bestKills && kills > 0;
+        if (kills > data.bestKills) data.bestKills = kills;
+
+        Save();
     }
 
     // ── 레벨 조회 ─────────────────────────────────────────
@@ -188,6 +241,8 @@ public static class PlayerProgress
 
         for (int i = 0; i < KindCount; i++)
             data.active[i] = Mathf.Clamp(data.active[i], 0, data.hardware[i]);
+
+        data.achievements ??= new List<string>();
     }
 
     static int[] Grow(int[] source)

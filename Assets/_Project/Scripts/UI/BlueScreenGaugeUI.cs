@@ -16,8 +16,8 @@ public class BlueScreenGaugeUI : MonoBehaviour
     [SerializeField] Canvas canvas;
 
     [Header("배치")]
-    [Tooltip("화면 위쪽 중앙 기준 오프셋. GameHud 의 타이머와 안 겹치게 y를 조정할 것.")]
-    [SerializeField] Vector2 anchoredPosition = new(0f, -190f);
+    [Tooltip("화면 위쪽 중앙 기준 오프셋. GameHud 의 타이머/빌드바와 안 겹치게 y를 조정할 것.")]
+    [SerializeField] Vector2 anchoredPosition = new(0f, -264f);
     [SerializeField] Vector2 barSize = new(460f, 30f);
 
     [Header("색")]
@@ -63,7 +63,7 @@ public class BlueScreenGaugeUI : MonoBehaviour
         root = UiFactory.CreateRect("BlueScreenGauge", canvas.transform);
         root.anchorMin = root.anchorMax = new Vector2(0.5f, 1f);
         root.pivot = new Vector2(0.5f, 1f);
-        root.anchoredPosition = anchoredPosition;
+        root.anchoredPosition = new Vector2(anchoredPosition.x, Mathf.Min(anchoredPosition.y, -264f));
         root.sizeDelta = barSize;
 
         Image back = UiFactory.CreateImage("Back", root, emptyColor);

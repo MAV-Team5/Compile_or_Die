@@ -17,7 +17,7 @@ MonoBehaviour:
   rank: 0
   health: 4
   speed: 3.4
-  contactDamage: 3
+  contactDamage: 11
   scale: 1
   personalSpace: 0.35
   separationStrength: 1
@@ -27,8 +27,8 @@ MonoBehaviour:
   spawnMessage: 
   killMessages:
   - '{name} bot dropped.'
-  - 'flood packet cleared.'
-  - 'zombie node terminated.'
+  - flood packet cleared.
+  - zombie node terminated.
   killLog: 1
   deathState: DDoS_death
   deathDuration: 0.3
@@ -39,14 +39,13 @@ MonoBehaviour:
     scaleWithRange: 1
     sfx: {fileID: 0}
     sfxVolume: 1
+    sfxTier: 1
     attachToSource: 0
     motionParameter: 
     motionValue: 1
   deathClips:
-  - {fileID: 8300000, guid: 380646074dc24d96a5df3c49a8707adb, type: 3}
-  - {fileID: 8300000, guid: 7e4a57e7eb9f45198a1a9f712a822859, type: 3}
-  - {fileID: 8300000, guid: 18f7896aebb3437dab3302bf7b5ecbc0, type: 3}
-  - {fileID: 8300000, guid: 0122e848c5e0433496c2af8e99aec182, type: 3}
+  - {fileID: 8300000, guid: 68c6a900facfb40b5907b7ba2b72a8ad, type: 3}
+  - {fileID: 8300000, guid: feeeb9248221543868e28fd60fcd2a4c, type: 3}
   deathVolume: 0.55
   deathTier: 0
   deathInterval: 0.08

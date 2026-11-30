@@ -276,11 +276,13 @@ MonoBehaviour:
     scaleWithRange: 1
     sfx: {fileID: 0}
     sfxVolume: 1
+    sfxTier: 1
     attachToSource: 0
     motionParameter: 
     motionValue: 1
-  pickupClips: []
-  pickupVolume: 0.5
+  pickupClips:
+  - {fileID: 8300000, guid: f654e83580607424484f7930164f9abf, type: 3}
+  pickupVolume: 0.65
 --- !u!1 &6961387121375487307
 GameObject:
   m_ObjectHideFlags: 0

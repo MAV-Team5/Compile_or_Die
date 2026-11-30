@@ -56,12 +56,87 @@ public class AugmentProjectile : MonoBehaviour
 
     TrailRenderer[] trails;
     VolleySkin skin;
+    Transform ringChild;
+    SpriteRenderer ringRenderer;
+    Vector3 ringBaseScale;
+    static Sprite runtimeTreeRingSprite;
 
     void Awake()
     {
         TryGetComponent(out thread);
         TryGetComponent(out skin);
         trails = GetComponentsInChildren<TrailRenderer>(true);
+
+        Transform bg = transform.Find("background");
+        if (bg != null && bg.TryGetComponent(out SpriteRenderer bgSr))
+        {
+            ringChild = bg;
+            ringRenderer = bgSr;
+            ringBaseScale = bg.localScale;
+            UpgradeRingVisual();
+        }
+    }
+
+    void UpgradeRingVisual()
+    {
+        if (ringRenderer == null) return;
+
+        // 옛 단색 원형 스프라이트(Knob/Circle)를 사용 중이면 즉시 선명한 픽셀 점선 링으로 교체한다
+        if (ringRenderer.sprite == null || ringRenderer.sprite.name != "Proj_Tree_Ring")
+        {
+            ringRenderer.sprite = GetRuntimeTreeRingSprite();
+            ringChild.localScale = new Vector3(4.6f, 4.6f, 1f);
+            ringBaseScale = ringChild.localScale;
+        }
+
+        ringRenderer.sortingLayerName = "Effect";
+        ringRenderer.sortingOrder = 4;
+        ringRenderer.color = new Color(0.26f, 0.96f, 0.68f, 0.42f);
+    }
+
+    static Sprite GetRuntimeTreeRingSprite()
+    {
+        if (runtimeTreeRingSprite != null) return runtimeTreeRingSprite;
+
+        const int s = 48;
+        var tex = new Texture2D(s, s, TextureFormat.RGBA32, false)
+        {
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp
+        };
+
+        float c = (s - 1) * 0.5f;
+        Color clear = new(0f, 0f, 0f, 0f);
+        Color ring = new(0.45f, 1f, 0.78f, 1f);
+        Color pip = new(0.92f, 1f, 0.96f, 1f);
+
+        for (int y = 0; y < s; y++)
+        {
+            for (int x = 0; x < s; x++)
+            {
+                float dx = x - c;
+                float dy = y - c;
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                float ang = (Mathf.Atan2(dy, dx) * Mathf.Rad2Deg + 360f) % 360f;
+                bool dash = (ang % 45f) < 28f;
+                tex.SetPixel(x, y, (r >= 20f && r <= 22f && dash) ? ring : clear);
+            }
+        }
+
+        int[] cx = { s / 2, s / 2, 2, s - 3 };
+        int[] cy = { 2, s - 3, s / 2, s / 2 };
+        for (int i = 0; i < 4; i++)
+        {
+            tex.SetPixel(cx[i], cy[i], pip);
+            tex.SetPixel(Mathf.Clamp(cx[i] + 1, 0, s - 1), cy[i], pip);
+            tex.SetPixel(Mathf.Clamp(cx[i] - 1, 0, s - 1), cy[i], pip);
+            tex.SetPixel(cx[i], Mathf.Clamp(cy[i] + 1, 0, s - 1), pip);
+            tex.SetPixel(cx[i], Mathf.Clamp(cy[i] - 1, 0, s - 1), pip);
+        }
+
+        tex.Apply();
+        runtimeTreeRingSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), s);
+        return runtimeTreeRingSprite;
     }
 
     public void Launch(Vector2 direction, float speed, float lifetime, float maxDistance,
@@ -146,6 +221,13 @@ public class AugmentProjectile : MonoBehaviour
         // 사거리와 수명 중 먼저 닿는 쪽에서 소멸
         travelRemain -= speed * dt;
         lifeRemain   -= dt;
+
+        if (ringChild != null)
+        {
+            ringChild.Rotate(0f, 0f, 82f * dt);
+            float pulse = 0.94f + 0.08f * Mathf.Sin(Time.time * 8f);
+            ringChild.localScale = ringBaseScale * pulse;
+        }
 
         if (travelRemain <= 0f || lifeRemain <= 0f) Despawn();
     }

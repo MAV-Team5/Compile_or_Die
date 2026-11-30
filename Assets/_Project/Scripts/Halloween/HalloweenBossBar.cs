@@ -16,7 +16,7 @@ using UnityEngine.UI;
 /// </summary>
 public class HalloweenBossBar : MonoBehaviour
 {
-    const float Width = 1200f;
+    const float Width = 1040f;
     const float Height = 40f;
     const float Border = 5f;
     const float ChipDelay = 0.35f;   // 깎인 뒤 하얀 띠가 따라오기 시작하기까지
@@ -65,11 +65,11 @@ public class HalloweenBossBar : MonoBehaviour
         group.interactable = false;
         group.blocksRaycasts = false;
 
-        // 테두리 — 바 전체보다 사방으로 Border 만큼 큰 판
+        // 테두리 — 바 전체보다 사방으로 Border 만큼 큰 판 (상단 타이머·빌드바·콤보 HUD 아래에 배치해 겹침 방지)
         RectTransform frame = Box("Border", transform, new Vector2(Width + Border * 2f, Height + Border * 2f), Phase1Border);
         frame.anchorMin = frame.anchorMax = new Vector2(0.5f, 1f);
         frame.pivot = new Vector2(0.5f, 1f);
-        frame.anchoredPosition = new Vector2(0f, -70f);
+        frame.anchoredPosition = new Vector2(0f, -118f);
         border = frame.GetComponent<Image>();
 
         RectTransform back = Box("Back", frame, new Vector2(Width, Height), new Color(0.04f, 0.01f, 0.03f, 0.92f));
@@ -77,6 +77,24 @@ public class HalloweenBossBar : MonoBehaviour
         chip = Bar("Chip", back, new Color(1f, 0.92f, 0.95f, 0.9f));
         fill = Bar("Fill", back, Phase1Fill);
         fillImage = fill.GetComponent<Image>();
+
+        // 도트 UI 느낌의 상단 하이라이트 띠 & 10등분 픽셀 눈금선
+        RectTransform gloss = Box("Gloss", fill, Vector2.zero, new Color(1f, 1f, 1f, 0.25f));
+        gloss.anchorMin = new Vector2(0f, 1f);
+        gloss.anchorMax = new Vector2(1f, 1f);
+        gloss.pivot = new Vector2(0.5f, 1f);
+        gloss.offsetMin = new Vector2(0f, -4f);
+        gloss.offsetMax = Vector2.zero;
+
+        for (int i = 1; i < 10; i++)
+        {
+            RectTransform tick = Box($"Tick_{i}", back, new Vector2(3f, Height), new Color(0.02f, 0.01f, 0.03f, 0.65f));
+            float xNorm = i * 0.1f;
+            tick.anchorMin = new Vector2(xNorm, 0f);
+            tick.anchorMax = new Vector2(xNorm, 1f);
+            tick.anchoredPosition = Vector2.zero;
+            tick.sizeDelta = new Vector2(3f, 0f);
+        }
 
         Label("Name", frame, bossName, 36f, TextAlignmentOptions.BottomLeft, new Vector2(0f, 1f), new Vector2(Border, 6f));
         phaseLabel = Label("Phase", frame, "PHASE 1", 28f, TextAlignmentOptions.BottomRight, new Vector2(1f, 1f), new Vector2(-Border, 6f));

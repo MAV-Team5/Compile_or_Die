@@ -12,29 +12,41 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c7092d516a938fb4f9af137f71768f05, type: 3}
   m_Name: 004 Warning
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  displayName: "Warning"
+  displayName: Warning
   prefab: {fileID: 3469445803652378370, guid: c27960c124cd6a545972370e5cf987da, type: 3}
   rank: 0
   health: 1
   speed: 1
   contactDamage: 1
   scale: 1
+  personalSpace: 0.5
+  separationStrength: 1
   animatorOverride: {fileID: 0}
+  hitFlashDuration: 0.07
   flipToFace: 0
   spawnMessage: "warning escalated to error \u2014 {name} DETECTED."
   killMessages:
-  - "warning suppressed."
-  - "-W{name} disabled."
-  - "{name} downgraded to note."
-  - "0 warnings remaining."
+  - warning suppressed.
+  - -W{name} disabled.
+  - '{name} downgraded to note.'
+  - 0 warnings remaining.
   killLog: 1
   deathState: 
   deathDuration: 0
+  deathStyle: 3
+  deathFx:
+    vfx: {fileID: 0}
+    vfxScale: 1
+    scaleWithRange: 1
+    sfx: {fileID: 0}
+    sfxVolume: 1
+    sfxTier: 1
+    attachToSource: 0
+    motionParameter: 
+    motionValue: 1
   deathClips:
-  - {fileID: 8300000, guid: 380646074dc24d96a5df3c49a8707adb, type: 3}
-  - {fileID: 8300000, guid: 7e4a57e7eb9f45198a1a9f712a822859, type: 3}
-  - {fileID: 8300000, guid: 18f7896aebb3437dab3302bf7b5ecbc0, type: 3}
-  - {fileID: 8300000, guid: 0122e848c5e0433496c2af8e99aec182, type: 3}
+  - {fileID: 8300000, guid: 0c2fc1fa0689840dd9d446b68c1c152a, type: 3}
+  - {fileID: 8300000, guid: 92c6edad1bcfa4412a3a12f1a4c5a7e6, type: 3}
   deathVolume: 0.55
   deathTier: 0
   deathInterval: 0.08

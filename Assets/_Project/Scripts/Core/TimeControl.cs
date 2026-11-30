@@ -21,6 +21,19 @@ public static class TimeControl
     /// <summary>지금 시간을 붙잡고 있는 것들. 비면 시간이 흐른다.</summary>
     static readonly HashSet<object> holders = new();
 
+    static float hitStopRemain;
+    static float hitStopScale = 0.04f;
+    static HitStopUpdater updater;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics()
+    {
+        holders.Clear();
+        hitStopRemain = 0f;
+        hitStopScale = 0.04f;
+        updater = null;
+    }
+
     public static bool IsFrozen => holders.Count > 0;
 
     /// <summary>지금 붙잡고 있는 수. 디버그용.</summary>
@@ -51,8 +64,60 @@ public static class TimeControl
     public static void ReleaseAll()
     {
         holders.Clear();
+        hitStopRemain = 0f;
         Apply();
     }
 
-    static void Apply() => Time.timeScale = holders.Count > 0 ? 0f : 1f;
+    /// <summary>
+    /// 짧은 마이크로 히트스톱을 건다.
+    /// <see cref="holders"/> 가 비어 있을 때만 <paramref name="slowScale"/> 을 적용하므로
+    /// 일시정지/증강 선택/피날레 중에는 절대 시간을 덮어쓰지 않는다.
+    /// </summary>
+    public static void PulseHitStop(float unscaledSeconds, float slowScale = 0.04f)
+    {
+        if (unscaledSeconds <= 0f || holders.Count > 0) return;
+
+        EnsureUpdater();
+        hitStopRemain = Mathf.Max(hitStopRemain, unscaledSeconds);
+        hitStopScale = Mathf.Clamp(slowScale, 0.01f, 1f);
+        Apply();
+    }
+
+    static void Apply()
+    {
+        if (holders.Count > 0) Time.timeScale = 0f;
+        else if (hitStopRemain > 0f) Time.timeScale = hitStopScale;
+        else Time.timeScale = 1f;
+    }
+
+    static void EnsureUpdater()
+    {
+        if (updater != null) return;
+
+        var go = new GameObject("TimeControlHitStop") { hideFlags = HideFlags.HideAndDontSave };
+        Object.DontDestroyOnLoad(go);
+        updater = go.AddComponent<HitStopUpdater>();
+    }
+
+    sealed class HitStopUpdater : MonoBehaviour
+    {
+        void Update()
+        {
+            if (hitStopRemain <= 0f) return;
+
+            if (holders.Count > 0)
+            {
+                hitStopRemain = 0f;
+                Apply();
+                return;
+            }
+
+            hitStopRemain -= Time.unscaledDeltaTime;
+            if (hitStopRemain <= 0f)
+            {
+                hitStopRemain = 0f;
+                Apply();
+            }
+        }
+    }
 }

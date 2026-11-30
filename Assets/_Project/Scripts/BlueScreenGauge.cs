@@ -63,4 +63,11 @@ public class BlueScreenGauge : MonoBehaviour
 
     /// <summary>재부팅이 끝났을 때 부른다. PlayerRebootController 가 담당한다.</summary>
     public void Unlock() => IsLocked = false;
+
+    /// <summary>쿨링 패드 등으로 게이지를 낮춘다.</summary>
+    public void CoolDown(float amount)
+    {
+        if (IsLocked || amount <= 0f) return;
+        Progress = Mathf.Max(0f, Progress - amount);
+    }
 }

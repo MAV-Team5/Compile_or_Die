@@ -19,11 +19,39 @@ MonoBehaviour:
   speed: 1
   contactDamage: 1
   scale: 1
+  personalSpace: 0.5
+  separationStrength: 1
   animatorOverride: {fileID: 0}
   hitFlashDuration: 0.04
   flipToFace: 0
-  spawnMessage: "!!! {name} — YOUR FILES HAVE BEEN ENCRYPTED. pay or lose everything."
+  spawnMessage: "!!! {name} \u2014 YOUR FILES HAVE BEEN ENCRYPTED. pay or lose everything."
   killMessages:
   - DECRYPTION COMPLETE.
-  - "{name} — private key recovered."
+  - "{name} \u2014 private key recovered."
   - ransom refused. files restored.
+  killLog: 1
+  deathState: 
+  deathDuration: 0
+  deathStyle: 3
+  deathFx:
+    vfx: {fileID: 0}
+    vfxScale: 1
+    scaleWithRange: 1
+    sfx: {fileID: 0}
+    sfxVolume: 1
+    sfxTier: 1
+    attachToSource: 0
+    motionParameter: 
+    motionValue: 1
+  deathClips:
+  - {fileID: 8300000, guid: b3fbfbab807484b679a71d43ffd1620a, type: 3}
+  - {fileID: 8300000, guid: cfd6647f2c2424bf798034ca72afb6c8, type: 3}
+  deathVolume: 0.5
+  deathTier: 0
+  deathInterval: 0
+  bits: 0
+  countsAsKill: 1
+  dropTable: []
+  dropChance: 1
+  dropCount: 1
+  stationary: 0

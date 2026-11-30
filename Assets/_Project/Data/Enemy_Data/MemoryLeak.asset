@@ -17,7 +17,7 @@ MonoBehaviour:
   rank: 0
   health: 18
   speed: 2.2
-  contactDamage: 4
+  contactDamage: 13
   scale: 1
   personalSpace: 0.5
   separationStrength: 1
@@ -26,7 +26,7 @@ MonoBehaviour:
   flipToFace: 1
   spawnMessage: 
   killMessages:
-  - 'Clear {name}'
+  - Clear {name}
   - 'free(): memory leak patched.'
   - 'garbage collected: {name}'
   killLog: 1
@@ -39,13 +39,13 @@ MonoBehaviour:
     scaleWithRange: 1
     sfx: {fileID: 0}
     sfxVolume: 1
+    sfxTier: 1
     attachToSource: 0
     motionParameter: 
     motionValue: 1
   deathClips:
-  - {fileID: 8300000, guid: 85c5222cc47040129b3e28edf25dfb3b, type: 3}
-  - {fileID: 8300000, guid: f529c26e8d9d423993a998542f710c62, type: 3}
-  - {fileID: 8300000, guid: ed601c5210fa478ea89af0c24c9620c8, type: 3}
+  - {fileID: 8300000, guid: 532573bd43b084267b59b7c23fb0286e, type: 3}
+  - {fileID: 8300000, guid: 425be2efd2eb94d269f48d99369b24d9, type: 3}
   deathVolume: 0.65
   deathTier: 1
   deathInterval: 0.06

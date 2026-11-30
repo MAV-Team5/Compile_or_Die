@@ -77,6 +77,8 @@ public class MarkerHolder : MonoBehaviour
 
     public int Count => marks.Count;
 
+    public SearchMark BestMark() => marks.Count > 0 ? marks[0] : null;
+
     /// <summary>없으면 붙여서 돌려준다.</summary>
     public static MarkerHolder GetOrAdd(Transform target)
     {
@@ -150,6 +152,8 @@ public class MarkerHolder : MonoBehaviour
 
             marks[i].PlayBurst(at, transform);
         }
+
+        if (sum > 0f) AugmentConceptJuice.OnMarkConsumed(transform.position);
 
         return sum;
     }

@@ -42,6 +42,18 @@ public class RunResult
     /// <summary>이번 런의 총 피해. 비중 계산의 분모.</summary>
     public float TotalDamage;
 
+    public int BestStreak;
+    public int PerfectDodges;
+    public int CritCount;
+    public List<string> ActiveSynergies = new();
+    public int EventsCompleted;
+    public string Grade;
+    public int GradeBonus;
+    public bool NewBestStreak;
+    public bool NewBestKills;
+    public string DifficultyFlag;
+    public int EndlessWave;
+
     /// <summary>분(:)초 표기. 결과 패널과 HUD 가 같은 형식을 쓰게 여기 둔다.</summary>
     public string ElapsedText => Format(Elapsed);
 

@@ -144,27 +144,49 @@ public class RunResultPanel : MonoBehaviour
             return;
         }
 
-        Text(y, prompt, theme.dim, bodySize);
+        string cmdPrompt = string.IsNullOrEmpty(result.DifficultyFlag)
+            ? prompt
+            : $"$ gcc {result.DifficultyFlag} -o stage_01 main.c";
+        Text(y, cmdPrompt, theme.dim, bodySize);
         y -= lineHeight;
 
         bool ok = result.Cleared;
+        string gradeBadge = string.IsNullOrEmpty(result.Grade) ? "" : $"   [{result.Grade}]";
 
-        Text(y, "> " + (ok ? clearedTitle : failedTitle),
+        Text(y, "> " + (ok ? clearedTitle : failedTitle) + gradeBadge,
              ok ? theme.good : theme.warn, titleSize);
 
         y -= titleSize * 1.3f + lineHeight * (blockGap - 1f);
 
         y = Field(y, "elapsed", result.ElapsedText);
-        y = Field(y, "resolved", $"{result.Kills:N0}");
+        string killTag = result.NewBestKills ? $"{result.Kills:N0}  NEW!" : $"{result.Kills:N0}";
+        y = Field(y, "resolved", killTag, result.NewBestKills ? theme.accent : (Color?)null);
         y = Field(y, "level", $"Lv {result.Level}");
+
+        if (result.BestStreak >= 5 || result.PerfectDodges > 0 || result.CritCount > 0 || result.EventsCompleted > 0)
+        {
+            string streakStr = result.NewBestStreak ? $"x{result.BestStreak:N0}(NEW)" : $"x{result.BestStreak:N0}";
+            string combatLine = $"streak {streakStr} · evade {result.PerfectDodges:N0} · crit {result.CritCount:N0}";
+            if (result.EventsCompleted > 0) combatLine += $" · events {result.EventsCompleted}";
+            y = Field(y, "combat", combatLine);
+        }
+
+        if (result.ActiveSynergies != null && result.ActiveSynergies.Count > 0)
+            y = Field(y, "synergy", string.Join(", ", result.ActiveSynergies), theme.accent);
 
         if (result.BossesDefeated.Count > 0)
             y = Field(y, "boss", string.Join(", ", result.BossesDefeated));
 
+        if (result.EndlessWave > 0)
+            y = Field(y, "endless", $"while(true) LOOP #{result.EndlessWave}", new Color(1f, 0.34f, 0.68f));
+
         y -= lineHeight * (blockGap - 1f);
         y = Rule(y);
 
-        y = Field(y, "reward", $"+{result.Reward:N0} bit", theme.accent);
+        string rewardLine = result.GradeBonus > 0
+            ? $"+{result.Reward:N0} bit  (rank {result.Grade} +{result.GradeBonus})"
+            : $"+{result.Reward:N0} bit";
+        y = Field(y, "reward", rewardLine, theme.accent);
         y = Field(y, "balance", $"{PlayerProgress.Bits:N0} bit");
 
         if (logContent != null && !string.IsNullOrEmpty(logHint))

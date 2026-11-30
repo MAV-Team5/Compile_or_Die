@@ -52,6 +52,13 @@ public class LinkHolder : MonoBehaviour
         return false;
     }
 
+    public bool HasOwnerId(string augmentId)
+    {
+        for (int i = 0; i < links.Count; i++)
+            if (!links[i].IsBroken && links[i].Owner?.Data?.id == augmentId) return true;
+        return false;
+    }
+
     /// <summary>
     /// 이 적이 이미 그 증강의 노드인가.
     /// 트리는 같은 노드를 두 번 매달면 부모가 둘이 되어 사이클이 생기고 깊이가 무너진다.
@@ -102,6 +109,7 @@ public class LinkHolder : MonoBehaviour
         from.Add(parentSide);
         to.Add(childSide);
 
+        AugmentConceptJuice.OnLinkConnected(a.position, b.position, template.Owner?.Data?.id);
         return true;
     }
 
@@ -229,6 +237,8 @@ public class LinkHolder : MonoBehaviour
     }
 
     static readonly HashSet<GameObject> warned = new();
+
+    public static void ClearWarned() => warned.Clear();
 
     /// <summary>간선은 풀에서 계속 재사용되므로 같은 경고가 매번 뜨면 콘솔이 마비된다.</summary>
     static void WarnOnce(GameObject prefab, string reason, Object context)
@@ -412,6 +422,9 @@ public class LinkHolder : MonoBehaviour
             if (!visited.Add(link.Other.transform)) continue;
 
             float amount = link.Transfer(source.Amount);
+            if (link.Owner?.Data?.id == "GRAPH" && links.Count >= 2)
+                amount *= 1f + Mathf.Min(0.48f, (links.Count - 1) * 0.12f);
+
             if (amount <= 0f || link.Other.Receiver == null) continue;
 
             // 앞선 전이가 이 이웃을 이미 죽였을 수 있다
@@ -419,6 +432,9 @@ public class LinkHolder : MonoBehaviour
 
             // 피해가 실제로 이 간선을 탔다. 세게 꿀렁인다
             link.Ripple(1f);
+            AugmentConceptJuice.OnLinkPropagated(
+                transform.position, link.Other.transform.position,
+                link.Owner?.Data?.id, links.Count, link.ToChild);
 
             // 전이 연출. connectFx 와 달리 이미 있는 간선을 타고 매번 재생된다 —
             // "계속 퍼지는" 느낌은 이 한 줄이 만든다

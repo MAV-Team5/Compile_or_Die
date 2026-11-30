@@ -28,6 +28,18 @@ public static class RunLifecycle
         // 지난 런에서 스택 증강을 뽑았으면 켜진 채로 남는다. static 은 씬을 넘어 산다
         AugmentDamageLog.Reset();
 
+        CombatMomentum.ResetStatics();
+        AdaptiveHealthScaler.ResetStatics();
+        KernelOverdrive.ResetStatics();
+        KernelPatches.ResetStatics();
+        AugmentSynergy.ResetStatics();
+        FieldEventDirector.ResetStatics();
+        Enemy.ResetRunCounters();
+        CombatVfx.ResetStatics();
+        CameraJuice.ResetState();
+        ExpMove.ResetPitchCombo();
+        LinkHolder.ClearWarned();
+
         // 지난 런의 성적표. 정산을 거치지 않은 경로로 결과 씬에 들어가면
         // 낡은 성적표가 이번 판 것인 양 그대로 뜬다.
         // 비워두면 그 경우 결과 패널이 "결과 없음"을 띄우므로 눈에 바로 걸린다

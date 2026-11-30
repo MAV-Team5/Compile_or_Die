@@ -1,0 +1,31 @@
+CC0 1.0 Universal (Public Domain) Audio Attribution & Provenance
+==================================================================
+All sound effects in Assets/_Project/Art/Audio/CC0_Overhaul/ and
+Assets/_Project/Resources/Sfx/ are 100% CC0 1.0 Public Domain
+(commercial use permitted with zero attribution required).
+
+Sources:
+1. The Essential Retro Video Game Sound Effects Collection [512 sounds]
+   Author: Juhani Junkala (SubspaceAudio)
+   License: CC0 1.0 Universal
+   URL: https://opengameart.org/content/512-sound-effects-8-bit-style
+
+2. 50 CC0 Sci-Fi SFX
+   Author: rubberduck
+   License: CC0 1.0 Universal
+   URL: https://opengameart.org/content/50-cc0-sci-fi-sfx
+
+3. 50 CC0 Retro Synth SFX
+   Author: rubberduck
+   License: CC0 1.0 Universal
+   URL: https://opengameart.org/content/50-cc0-retro-synth-sfx
+
+4. 100 CC0 SFX
+   Author: rubberduck
+   License: CC0 1.0 Universal
+   URL: https://opengameart.org/content/100-cc0-sfx
+
+5. 100 CC0 SFX #2
+   Author: rubberduck
+   License: CC0 1.0 Universal
+   URL: https://opengameart.org/content/100-cc0-sfx-2

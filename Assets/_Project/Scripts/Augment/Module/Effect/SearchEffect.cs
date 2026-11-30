@@ -82,6 +82,9 @@ public class SearchEffect : EffectModule
         // 광원은 증강 단위로 하나다. 표식이 붙을 때마다 불려도 처음 한 번만 만들어진다
         if (searchLight != null && SearchLightController.Current != null)
             SearchLightController.Current.Register(ctx.Instance, searchLight);
+
+        Vector2 origin = ctx.Owner != null ? (Vector2)ctx.Owner.position : (Vector2)hit.Target.position;
+        AugmentConceptJuice.OnSearchMarked(ctx, hit.Target, origin);
     }
 
     /// <summary>이 증강이 남긴 표식을 전부 해제한다.</summary>

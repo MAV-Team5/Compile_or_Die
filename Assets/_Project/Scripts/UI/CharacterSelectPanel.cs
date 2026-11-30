@@ -94,6 +94,9 @@ public class CharacterSelectPanel : MonoBehaviour
 
     TMP_FontAsset Font => theme.FontOr(fontOverride);
 
+    Vector2 EffectiveViewSize => new(Mathf.Min(viewSize.x, 1460f), Mathf.Min(viewSize.y, 700f));
+    float EffectiveViewLift => Mathf.Max(viewLift, 290f);
+
     CharacterData Focused => index >= 0 && index < slots.Count ? slots[index].Data : null;
 
     // ── 열고 닫기 ─────────────────────────────────────────
@@ -267,6 +270,23 @@ public class CharacterSelectPanel : MonoBehaviour
 
         sb.AppendLine($"{UiFactory.Pad("시작 증강", 10)}{start}");
 
+        string passive = data.characterId switch
+        {
+            1 => "치명타 +5% · 궁극기 충전 +15%",
+            2 => "대시 3회",
+            3 => "범위 +15% · 피해 경감 -15%",
+            _ => "-"
+        };
+        sb.AppendLine($"{UiFactory.Pad("고유 특성", 10)}{passive}");
+
+        string ult = data.characterId switch
+        {
+            2 => "zsh --warp (슬로우·무한대시)",
+            3 => "format C: /f (방화벽 반사)",
+            _ => "sudo kill -9 (충격파·폭주)"
+        };
+        sb.AppendLine($"{UiFactory.Pad("고유 필살기", 10)}{ult}");
+
         if (data.extraStartRounds > 0)
             sb.AppendLine($"{UiFactory.Pad("추가 선택", 10)}+{data.extraStartRounds}");
 
@@ -311,8 +331,9 @@ public class CharacterSelectPanel : MonoBehaviour
         stage = stageGo.transform;
         stage.SetParent(rig, false);
 
-        int width = Mathf.Max(64, Mathf.RoundToInt(viewSize.x));
-        int height = Mathf.Max(64, Mathf.RoundToInt(viewSize.y));
+        Vector2 vs = EffectiveViewSize;
+        int width = Mathf.Max(64, Mathf.RoundToInt(vs.x));
+        int height = Mathf.Max(64, Mathf.RoundToInt(vs.y));
 
         texture = new RenderTexture(width, height, 16) { name = "CharacterSelectRT" };
 
@@ -347,7 +368,11 @@ public class CharacterSelectPanel : MonoBehaviour
 
             bool showVisual = data != null && data.unlocked && data.visualPrefab != null;
 
-            if (showVisual) Instantiate(data.visualPrefab, root, false);
+            if (showVisual)
+            {
+                GameObject vis = Instantiate(data.visualPrefab, root, false);
+                CharacterVisualNormalizer.Normalize(vis);
+            }
             else slot.Question = BuildQuestion(root);
 
             slot.Renderers = root.GetComponentsInChildren<SpriteRenderer>(true);
@@ -384,10 +409,10 @@ public class CharacterSelectPanel : MonoBehaviour
     {
         var root = (RectTransform)transform;
 
-        TMP_Text title = UiFactory.CreateText("Title", root, Font, 64f, theme.text,
+        TMP_Text title = UiFactory.CreateText("Title", root, Font, 72f, theme.text,
                                               TextAlignmentOptions.Left);
         UiFactory.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                        new Vector2(60f, -60f), new Vector2(1400f, 90f));
+                        new Vector2(60f, -60f), new Vector2(1400f, 96f));
         title.text = "> CHARACTER";
 
         BuildView(root);
@@ -400,7 +425,7 @@ public class CharacterSelectPanel : MonoBehaviour
     {
         RectTransform frame = UiFactory.CreateRect("View", root);
         UiFactory.Place(frame, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                        new Vector2(0f, viewLift), viewSize);
+                        new Vector2(0f, EffectiveViewLift), EffectiveViewSize);
 
         Image edge = frame.gameObject.AddComponent<Image>();
         edge.color = theme.line;
@@ -421,11 +446,11 @@ public class CharacterSelectPanel : MonoBehaviour
 
     Button BuildArrow(RectTransform root, string name, string glyph, int delta)
     {
-        float x = (viewSize.x * 0.5f + 90f) * delta;
+        float x = (EffectiveViewSize.x * 0.5f + 96f) * delta;
 
         RectTransform rect = UiFactory.CreateRect(name, root);
         UiFactory.Place(rect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                        new Vector2(x, viewLift), new Vector2(120f, 120f));
+                        new Vector2(x, EffectiveViewLift), new Vector2(124f, 124f));
 
         Image face = rect.gameObject.AddComponent<Image>();
         face.color = theme.surface;
@@ -446,29 +471,31 @@ public class CharacterSelectPanel : MonoBehaviour
 
     void BuildInfo(RectTransform root)
     {
-        float top = viewLift - viewSize.y * 0.5f - 40f;
+        float top = EffectiveViewLift - EffectiveViewSize.y * 0.5f - 35f;
 
-        nameText = UiFactory.CreateText("Name", root, Font, 72f, theme.text,
+        nameText = UiFactory.CreateText("Name", root, Font, 80f, theme.text,
                                         TextAlignmentOptions.Center);
+        nameText.fontStyle = FontStyles.Bold;
         UiFactory.Place(nameText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f),
-                        new Vector2(0f, top), new Vector2(1200f, 90f));
+                        new Vector2(0f, top), new Vector2(1400f, 96f));
 
-        taglineText = UiFactory.CreateText("Tagline", root, Font, 40f, theme.dim,
+        taglineText = UiFactory.CreateText("Tagline", root, Font, 44f, theme.dim,
                                            TextAlignmentOptions.Center);
         UiFactory.Place(taglineText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f),
-                        new Vector2(0f, top - 100f), new Vector2(1200f, 70f));
+                        new Vector2(0f, top - 105f), new Vector2(1500f, 62f));
 
-        statText = UiFactory.CreateText("Stats", root, Font, 38f, theme.dim,
+        statText = UiFactory.CreateText("Stats", root, Font, 42f, theme.dim,
                                         TextAlignmentOptions.TopLeft);
+        statText.lineSpacing = 6f;
         UiFactory.Place(statText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f),
-                        new Vector2(0f, top - 190f), new Vector2(760f, 260f));
+                        new Vector2(0f, top - 187f), new Vector2(1120f, 420f));
     }
 
     void BuildSelect(RectTransform root)
     {
         RectTransform rect = UiFactory.CreateRect("Select", root);
         UiFactory.Place(rect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                        new Vector2(0f, 150f), new Vector2(560f, 120f));
+                        new Vector2(0f, 140f), new Vector2(580f, 124f));
 
         Image face = rect.gameObject.AddComponent<Image>();
         face.color = theme.surface;
@@ -479,7 +506,7 @@ public class CharacterSelectPanel : MonoBehaviour
         selectButton.colors = theme.ButtonColors(theme.surface);
         selectButton.onClick.AddListener(OnSelectClicked);
 
-        selectLabel = UiFactory.CreateText("Text", rect, Font, 52f, theme.accent,
+        selectLabel = UiFactory.CreateText("Text", rect, Font, 56f, theme.accent,
                                            TextAlignmentOptions.Center);
         UiFactory.Stretch(selectLabel.rectTransform, Vector2.zero, Vector2.one);
         selectLabel.text = "SELECT";

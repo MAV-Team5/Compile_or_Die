@@ -10,12 +10,12 @@ public class OverheatBomb : MonoBehaviour
 {
     [Header("Fuse & Blast")]
     [Min(0.2f)] public float fuseRadius = 4.5f;
-    [Min(0.2f)] public float fuseDuration = 3.0f;
-    [Min(0.5f)] public float blastRadius = 4.2f;
-    [Min(1f)] public float blastDamage = 10f;
+    [Min(0.2f)] public float fuseDuration = 2.0f;
+    [Min(0.5f)] public float blastRadius = 5.4f;
+    [Min(1f)] public float blastDamage = 28f;
 
     [Header("Fuse Chase & Attach")]
-    [Min(0.5f)] public float fuseChaseSpeedMultiplier = 1.15f;
+    [Min(0.5f)] public float fuseChaseSpeedMultiplier = 1.28f;
     [Min(0.5f)] public float fuseChaseSpeed = 9.2f;
     [Min(0.1f)] public float attachRadius = 0.9f;
 
@@ -45,7 +45,11 @@ public class OverheatBomb : MonoBehaviour
 
     bool fusing;
     bool attached;
+    bool latchedInvuln;
+    bool earlyDashWarned;
+    bool windowCued;
     Vector2 attachOffset;
+    float detachCooldown;
     float fuseTimer;
     float beepTimer;
     float frameTimer;
@@ -53,8 +57,12 @@ public class OverheatBomb : MonoBehaviour
 
     Rigidbody2D cachedTarget;
     Player cachedPlayer;
+    PlayerHealth cachedHealth;
 
     const float AttachOffsetDistance = 0.45f;
+    const float PrecisionWindowSeconds = 0.18f;
+    const float LungeWindowSeconds = 0.45f;
+    static readonly Color PrecisionCyan = new(0.35f, 0.98f, 1f, 1f);
 
     void Awake()
     {
@@ -80,17 +88,43 @@ public class OverheatBomb : MonoBehaviour
         ResetState();
     }
 
+    void SetLatchedInvuln(bool on)
+    {
+        if (on)
+        {
+            if (latchedInvuln || enemy == null) return;
+            latchedInvuln = true;
+            enemy.PushInvulnerable();
+            enemy.Invulnerable = true;
+        }
+        else
+        {
+            if (!latchedInvuln) return;
+            latchedInvuln = false;
+            if (enemy != null)
+            {
+                enemy.PopInvulnerable();
+                enemy.Invulnerable = false;
+            }
+        }
+    }
+
     void ResetState()
     {
+        SetLatchedInvuln(false);
         fusing = false;
         attached = false;
+        earlyDashWarned = false;
+        windowCued = false;
         attachOffset = Vector2.zero;
+        detachCooldown = 0f;
         fuseTimer = 0f;
         beepTimer = 0f;
         frameTimer = 0f;
         frameIndex = 0;
         cachedTarget = null;
         cachedPlayer = null;
+        cachedHealth = null;
 
         if (enemy != null) enemy.movementLocked = false;
         transform.localScale = baseScale;
@@ -160,6 +194,8 @@ public class OverheatBomb : MonoBehaviour
     {
         fusing = true;
         attached = false;
+        earlyDashWarned = false;
+        windowCued = false;
         attachOffset = Vector2.zero;
         fuseTimer = 0f;
         beepTimer = 0f;
@@ -183,6 +219,7 @@ public class OverheatBomb : MonoBehaviour
         {
             cachedTarget = enemy.target;
             cachedPlayer = cachedTarget != null ? cachedTarget.GetComponent<Player>() : null;
+            cachedHealth = cachedTarget != null ? cachedTarget.GetComponent<PlayerHealth>() : null;
         }
 
         if (cachedPlayer != null && cachedPlayer.CurrentSpeed > 0f)
@@ -204,7 +241,50 @@ public class OverheatBomb : MonoBehaviour
             SfxPlayer.PlayAny(beepClips, 0.7f, 0.08f, SfxTier.Hazard);
         }
 
-        if (!attached && enemy.target != null)
+        float remain = Mathf.Max(0f, fuseDuration - fuseTimer);
+        bool inPrecisionWindow = remain <= PrecisionWindowSeconds;
+
+        if (inPrecisionWindow && !windowCued)
+        {
+            windowCued = true;
+            SfxPlayer.PlayAny(beepClips, 0.95f, 0.04f, SfxTier.Priority);
+            CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 0.9f, "NOW! [Shift]", PrecisionCyan, 5.2f, 0.42f);
+        }
+
+        if (detachCooldown > 0f)
+            detachCooldown = Mathf.Max(0f, detachCooldown - Time.deltaTime);
+
+        Player p = cachedPlayer != null ? cachedPlayer : (GameManager.instance != null ? GameManager.instance.player : null);
+        PlayerHealth ph = cachedHealth != null ? cachedHealth : (p != null ? p.GetComponent<PlayerHealth>() : null);
+        if (p != null && !p.IsDashing) earlyDashWarned = false;
+
+        if (attached && p != null && p.IsDashing)
+        {
+            if (inPrecisionWindow && ph != null && ph.IsFreshDashWindow(0.12f))
+            {
+                // 마지막 0.18초 창 안에서 새로 누른 정밀 대시만 떼어낼 수 있다
+                attached = false;
+                SetLatchedInvuln(false);
+                detachCooldown = 1.2f;
+                Vector2 away = ((Vector2)transform.position - (Vector2)p.transform.position);
+                if (away.sqrMagnitude < 0.0001f) away = Random.insideUnitCircle.normalized;
+                transform.position = (Vector2)p.transform.position + away.normalized * 2.2f;
+
+                ph.TryTriggerPerfectDodge(transform.position, isProjectileOrHazard: true);
+
+                CombatVfx.SpawnRing(transform.position, 0.3f, 2.4f, 0.24f, PrecisionCyan, 58);
+                CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 0.8f, "JUST DETACH!", PrecisionCyan, 5.2f, 0.75f);
+            }
+            else if (!earlyDashWarned)
+            {
+                // 성급한 대시·이미 돌던 대시로는 절대 떨어지지 않고 그대로 붙어서 따라간다
+                earlyDashWarned = true;
+                SfxPlayer.PlayAny(beepClips, 0.85f, 0.05f, SfxTier.Hazard);
+                CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 0.9f, "STUCK!", BlastRed, 5.0f, 0.6f);
+            }
+        }
+
+        if (!attached && detachCooldown <= 0f && enemy.target != null)
         {
             Vector2 playerPos = enemy.target.transform.position;
             Vector2 pos = transform.position;
@@ -213,15 +293,19 @@ public class OverheatBomb : MonoBehaviour
             if (distSq <= attachRadius * attachRadius)
             {
                 attached = true;
+                SetLatchedInvuln(true);
                 Vector2 diff = pos - playerPos;
                 attachOffset = diff.sqrMagnitude > 0.0001f
                     ? diff.normalized * AttachOffsetDistance
                     : Vector2.right * AttachOffsetDistance;
                 transform.position = playerPos + attachOffset;
+                CombatVfx.SpawnRing(transform.position, 0.25f, 1.8f, 0.22f, BlastRed, 56);
+                CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 0.9f, "LOCKED! [Shift]", BlastRed, 5.2f, 0.65f);
             }
             else
             {
-                transform.position = Vector2.MoveTowards(pos, playerPos, GetChaseSpeed() * Time.deltaTime);
+                float lungeMult = remain <= LungeWindowSeconds ? 1.85f : 1f;
+                transform.position = Vector2.MoveTowards(pos, playerPos, GetChaseSpeed() * lungeMult * Time.deltaTime);
             }
         }
 
@@ -230,19 +314,25 @@ public class OverheatBomb : MonoBehaviour
         float pulse = 0.5f + 0.5f * Mathf.Sin(fuseTimer * freq * Mathf.PI * 2f);
 
         if (spriter != null)
-            spriter.color = Color.Lerp(baseColor, RingWhite, pulse * (0.35f + 0.65f * t));
+            spriter.color = inPrecisionWindow
+                ? Color.Lerp(PrecisionCyan, RingWhite, pulse)
+                : attached
+                    ? Color.Lerp(BlastRed, RingGold, pulse * 0.75f)
+                    : Color.Lerp(baseColor, RingWhite, pulse * (0.35f + 0.65f * t));
 
         // Pulse bomb body scale faster as detonation nears.
-        float bodyPulse = Mathf.Lerp(1f, 1.18f, pulse * (0.4f + 0.6f * t));
+        float bodyPulse = Mathf.Lerp(1f, inPrecisionWindow ? 1.28f : 1.18f, pulse * (0.4f + 0.6f * t));
         transform.localScale = baseScale * bodyPulse;
 
         if (warningRing != null)
         {
             UpdateRingTransform(t, pulse);
-            Color rc = t < 0.5f
-                ? Color.Lerp(RingGold, RingOrange, t * 2f)
-                : Color.Lerp(RingOrange, RingWhite, (t - 0.5f) * 2f);
-            rc.a = Mathf.Lerp(0.5f, 0.95f, pulse);
+            Color rc = inPrecisionWindow
+                ? PrecisionCyan
+                : (t < 0.5f
+                    ? Color.Lerp(RingGold, RingOrange, t * 2f)
+                    : Color.Lerp(RingOrange, BlastRed, (t - 0.5f) * 2f));
+            rc.a = inPrecisionWindow ? 0.98f : Mathf.Lerp(0.5f, 0.95f, pulse);
             warningRing.color = rc;
         }
 
@@ -267,10 +357,22 @@ public class OverheatBomb : MonoBehaviour
         {
             float distSq = (enemy.target.position - center).sqrMagnitude;
             if (distSq <= blastRadius * blastRadius
-                && enemy.target.TryGetComponent(out PlayerHealth ph)
-                && ph.AcceptsDamage)
+                && enemy.target.TryGetComponent(out PlayerHealth ph))
             {
-                ph.TakeDamage(blastDamage);
+                float dmg = Mathf.Max(blastDamage, 26f);
+                if (ph.IsFreshDashWindow(0.15f))
+                    ph.TryTriggerPerfectDodge(center, isProjectileOrHazard: true);
+                else if (ph.AcceptsDamage)
+                    ph.TakeDamage(dmg);
+                else if (ph.IsDashInvulnerable)
+                    ph.TakeDamageBypassingDash(dmg * 0.70f);
+            }
+
+            float shakeRange = blastRadius * 3f;
+            if (distSq <= shakeRange * shakeRange)
+            {
+                float prox = 1f - Mathf.Clamp01(Mathf.Sqrt(distSq) / shakeRange);
+                CameraJuice.Shake(0.12f + 0.24f * prox, 0.16f);
             }
         }
 
@@ -286,11 +388,77 @@ public class OverheatBomb : MonoBehaviour
         explodeFx.PlayAt(center - burstDir * burstOffset, default, blastRadius * 0.85f, transform);
 
         SpawnDetonationShockwave(center);
+        SpawnThermalHazardZone(center);
 
         if (warningRing != null)
             warningRing.gameObject.SetActive(false);
 
+        SetLatchedInvuln(false);
         enemy.Retire();
+    }
+
+    void SpawnThermalHazardZone(Vector2 center)
+    {
+        var go = new GameObject("ThermalHazardZone");
+        go.transform.position = center;
+        var zone = go.AddComponent<ThermalHazardZone>();
+        zone.Init(2.8f, 3.2f, 10f, warningRing != null ? warningRing.sprite : null);
+    }
+
+    sealed class ThermalHazardZone : MonoBehaviour
+    {
+        float radius;
+        float duration;
+        float dps;
+        float elapsed;
+        float tickTimer;
+        SpriteRenderer sr;
+
+        public void Init(float zoneRadius, float zoneDuration, float zoneDps, Sprite ringSprite)
+        {
+            radius = zoneRadius;
+            duration = zoneDuration;
+            dps = zoneDps;
+
+            if (ringSprite != null)
+            {
+                sr = gameObject.AddComponent<SpriteRenderer>();
+                sr.sprite = ringSprite;
+                sr.sortingLayerName = "Effect";
+                sr.sortingOrder = 18;
+                sr.color = new Color(1f, 0.32f, 0.14f, 0.42f);
+                transform.localScale = new Vector3(radius, radius, 1f);
+            }
+        }
+
+        void Update()
+        {
+            elapsed += Time.deltaTime;
+            if (elapsed >= duration)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            if (sr != null)
+            {
+                float fade = 1f - Mathf.Clamp01((elapsed - (duration - 0.6f)) / 0.6f);
+                float pulse = 0.72f + 0.28f * Mathf.Sin(elapsed * 14f);
+                sr.color = new Color(1f, 0.34f, 0.14f, 0.42f * pulse * fade);
+            }
+
+            tickTimer -= Time.deltaTime;
+            if (tickTimer > 0f) return;
+            tickTimer = 0.35f;
+
+            Player p = GameManager.instance != null ? GameManager.instance.player : null;
+            if (p == null) return;
+            if (((Vector2)p.transform.position - (Vector2)transform.position).sqrMagnitude <= radius * radius
+                && p.TryGetComponent(out PlayerHealth ph) && ph.AcceptsDamage)
+            {
+                ph.TakeDamage(dps * 0.35f);
+            }
+        }
     }
 
     void SpawnDetonationShockwave(Vector2 center)

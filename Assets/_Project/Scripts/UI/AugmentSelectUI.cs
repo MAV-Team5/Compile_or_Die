@@ -90,6 +90,8 @@ public class AugmentSelectUI : MonoBehaviour
     RectTransform overlay;
     TMP_Text headerText;
     TMP_Text rerollCountText;
+    SynergyPreviewPanel synergyPanel;
+    AugmentCardView focusedCard;
 
     readonly List<AugmentCardView> cards = new();
 
@@ -176,8 +178,8 @@ public class AugmentSelectUI : MonoBehaviour
         //   그 경로를 아예 안 타서 색이 null 로 남고, 화면에 <color=> 가 글자로 찍힌다
         AugmentText.ChangeColor = "#" + ColorUtility.ToHtmlStringRGB(theme.accent);
 
-        // 인스펙터에 물려둔 게 있으면 그대로 두고, 비었을 때만 테마 글꼴로 채운다
-        if (font == null) font = theme.mono;
+        // 도트 테마 글꼴(Galmuri11 SDF)을 최우선 적용해 프리팹/씬에 남은 옛 폰트를 덮어쓴다
+        if (theme != null && theme.mono != null) font = theme.mono;
 
         if (canvas == null) canvas = FindAnyObjectByType<Canvas>();
         if (augmentManager == null) augmentManager = FindAnyObjectByType<AugmentManager>();
@@ -205,6 +207,9 @@ public class AugmentSelectUI : MonoBehaviour
                                  stage != null ? stage.earlyPool : null,
                                  stage != null ? stage.earlyPoolUntilLevel : 0,
                                  ChoiceLevel);
+
+        if (synergyPanel != null)
+            synergyPanel.SetCatalog(pool, stage != null ? stage.earlyPool : null, augmentManager);
 
         levelSystem = GameManager.instance.levelSystem;
         levelSystem.LeveledUp += OnLeveledUp;
@@ -239,14 +244,31 @@ public class AugmentSelectUI : MonoBehaviour
 
         CharacterData character = CharacterContext.Active;
 
-        if (character != null)
+        // 선택지가 없는 캐릭터 시작 증강은 1장짜리 강제 모달 대신 즉시 자동 장착한다
+        if (character != null && character.startingAugments != null)
+        {
+            var equipped = new List<string>();
             for (int i = 0; i < character.startingAugments.Count; i++)
-                if (character.startingAugments[i] != null)
-                    forced.Enqueue(character.startingAugments[i]);
+            {
+                AugmentData startAug = character.startingAugments[i];
+                if (startAug == null) continue;
+                GrantAugment(startAug);
+                equipped.Add(startAug.displayName);
+            }
 
-        int rounds = forced.Count
-                   + HardwareBonus.ExtraStartRounds
-                   + (character != null ? character.extraStartRounds : 0);
+            if (equipped.Count > 0)
+            {
+                EventBannerHud.Show(
+                    $"{character.displayName} LOADOUT READY",
+                    $"기본 증강 장착: {string.Join(", ", equipped)}  ({RunDifficulty.FlagLabel})",
+                    theme != null ? theme.accent : new Color(0.302f, 0.816f, 0.882f),
+                    2.6f);
+            }
+        }
+
+        int rounds = HardwareBonus.ExtraStartRounds
+                   + (character != null ? character.extraStartRounds : 0)
+                   + RunDifficulty.ExtraStartRounds;
 
         if (rounds <= 0)
         {
@@ -457,6 +479,8 @@ public class AugmentSelectUI : MonoBehaviour
     void Close()
     {
         open = false;
+        focusedCard = null;
+        if (synergyPanel != null) synergyPanel.Hide();
         overlay.gameObject.SetActive(false);
 
         // 사라진 카드가 선택된 채로 남으면 그때부터 방향키가 통째로 먹통이 된다
@@ -503,6 +527,8 @@ public class AugmentSelectUI : MonoBehaviour
     System.Collections.IEnumerator Pick(AugmentCardView card)
     {
         picking = true;
+        focusedCard = null;
+        if (synergyPanel != null) synergyPanel.Hide();
 
         UiSound.Play(UiCue.CardPick);
 
@@ -510,7 +536,33 @@ public class AugmentSelectUI : MonoBehaviour
         // Roll 이 Peek 으로 깔았고 그 사이에 큐를 건드리는 곳이 없으므로 맨 앞이 곧 이 카드다
         if (forced.Count > 0) forced.Dequeue();
 
-        GrantAugment(card.Data);
+        AugmentRunner runner = augmentManager != null ? augmentManager.Grant(card.Data) : null;
+
+        if (runner != null && card.Rarity == AugmentCardView.CardRarity.Hotfix)
+        {
+            if (runner.Instance.Level < runner.Instance.MaxLevel)
+            {
+                augmentManager.LevelUp(card.Data);
+            }
+            else
+            {
+                RunDirector.Current?.AddBits(35);
+                if (GameManager.instance != null && GameManager.instance.player != null &&
+                    GameManager.instance.player.TryGetComponent(out PlayerHealth ph))
+                    ph.Heal(ph.Max * 0.20f);
+            }
+        }
+        else if (card.Rarity == AugmentCardView.CardRarity.Unsafe)
+        {
+            KernelPatches.AddUnsafeCardBonus(0.10f, 0.04f);
+            if (GameManager.instance != null && GameManager.instance.player != null &&
+                GameManager.instance.player.TryGetComponent(out PlayerHealth ph))
+                ph.ScaleMaxHealthClamped(0.90f, 35f);
+        }
+
+        if (LogManager.Instance != null && runner != null)
+            LogManager.Instance.Skill(
+                $"AUGMENT LOADED: {card.Data.displayName} Lv.{runner.Instance.Level}");
 
         levelSystem.ConsumePendingLevelUp();
 
@@ -587,6 +639,26 @@ public class AugmentSelectUI : MonoBehaviour
             cards[i].ShowReroll(fixedPick == null);
         }
 
+        // 일반 3택 라운드에서는 최대 1장까지 희귀(HOTFIX / UNSAFE) 변주를 띄운다
+        if (fixedPick == null && count >= 2)
+        {
+            var eligible = new List<int>(count);
+            for (int i = 0; i < count; i++)
+            {
+                if (shown[i] != null && shown[i].instantEffect == InstantItemEffect.None && !cards[i].Locked)
+                    eligible.Add(i);
+            }
+
+            if (eligible.Count > 0)
+            {
+                float r = Random.value;
+                if (r < 0.11f)
+                    cards[eligible[Random.Range(0, eligible.Count)]].SetRarity(AugmentCardView.CardRarity.Hotfix);
+                else if (r < 0.18f)
+                    cards[eligible[Random.Range(0, eligible.Count)]].SetRarity(AugmentCardView.CardRarity.Unsafe);
+            }
+        }
+
         // 카드 수에 맞춰 가운데 정렬. 프리팹에서 폭을 바꿨으면 간격도 따라간다
         float width = cards.Count > 0 ? cards[0].Size.x : cardSize.x;
 
@@ -619,6 +691,9 @@ public class AugmentSelectUI : MonoBehaviour
         rerollCountText.gameObject.SetActive(fixedPick == null);
 
         if (fixedPick == null) RefreshRerollButtons();
+
+        focusedCard = null;
+        if (synergyPanel != null) synergyPanel.Hide();
 
         return true;
     }
@@ -687,6 +762,9 @@ public class AugmentSelectUI : MonoBehaviour
                 $"REROLL SLOT {index + 1} -> {picked.displayName}  (남은 {RerollsLeft})");
 
         RefreshRerollButtons();
+
+        if (focusedCard == card && synergyPanel != null)
+            synergyPanel.ShowFor(picked, augmentManager);
     }
 
     /// <summary>버튼 잠금과 하단 표시를 지금 상태에 맞춘다.</summary>
@@ -745,6 +823,7 @@ public class AugmentSelectUI : MonoBehaviour
             int index = i;
 
             if (card.Choose != null) card.Choose.onClick.AddListener(() => OnCardClicked(card));
+            card.FocusChanged += OnCardFocusChanged;
             if (card.Reroll != null)
             {
                 card.Reroll.onClick.AddListener(() => OnRerollClicked(index));
@@ -759,8 +838,26 @@ public class AugmentSelectUI : MonoBehaviour
         }
 
         BuildLabels();
+        synergyPanel = SynergyPreviewPanel.Create(overlay, theme, font);
 
         overlay.gameObject.SetActive(false);
+    }
+
+    void OnCardFocusChanged(AugmentCardView card, bool focused)
+    {
+        if (picking || !open) return;
+
+        if (focused)
+        {
+            focusedCard = card;
+            if (synergyPanel != null)
+                synergyPanel.ShowFor(card != null ? card.Data : null, augmentManager);
+        }
+        else if (focusedCard == card)
+        {
+            focusedCard = null;
+            if (synergyPanel != null) synergyPanel.Hide();
+        }
     }
 
     /// <summary>프리팹이 있으면 복제하고, 없으면 코드로 조립한다.</summary>

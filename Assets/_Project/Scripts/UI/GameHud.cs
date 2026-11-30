@@ -38,10 +38,16 @@ public class GameHud : MonoBehaviour
     TMP_Text timerText;
     TMP_Text expText;
     RectTransform expFill;
+    Image expFillImage;
     RectTransform gameOverPanel;
+
+    float expTargetRatio;
+    float expShownRatio;
+    float expFlashRemain;
 
     PlayerHealth playerHealth;
     LevelSystem levelSystem;
+    Player playerRef;
 
     UiTheme theme;
 
@@ -49,8 +55,8 @@ public class GameHud : MonoBehaviour
     {
         theme = UiTheme.Current;
 
-        // 인스펙터에 물려둔 게 있으면 그대로 두고, 비었을 때만 테마 글꼴로 채운다
-        if (font == null) font = theme.mono;
+        // 도트 테마 글꼴(Galmuri11 SDF)을 최우선 적용한다
+        if (theme != null && theme.mono != null) font = theme.mono;
 
         if (canvas == null) canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null)
@@ -61,27 +67,47 @@ public class GameHud : MonoBehaviour
         }
 
         BuildTimer();
-        if (showBuildProgress) BuildProgressBar.Create(canvas.transform, theme, font, 185f, 700f);
+        if (showBuildProgress) BuildProgressBar.Create(canvas.transform, theme, font, 118f, 480f);
         BuildExpBar();
         BuildGameOver();
         PlaceAugmentHud();
         RaiseLogAboveExpBar();
 
+        CameraJuice.Ensure();
+        ScreenFeedbackOverlay.Create(canvas.transform, theme);
+        ComboHud.Create(canvas.transform, theme, font);
+        OverdriveHud.Create(canvas.transform, theme, font, expBarHeight);
+        EventBannerHud.Create(canvas.transform, theme, font);
+        InteractiveTutorial.Ensure();
+
         // 증강 아이콘에 마우스를 올렸을 때 뜰 설명창. 화면에 하나면 된다
         AugmentTooltip.Create(canvas, theme, font, tooltipWidth);
 
-        levelSystem = GameManager.instance.levelSystem;
-        levelSystem.ExpChanged += OnExpChanged;
-        OnExpChanged(levelSystem.Level, levelSystem.CurrentExp, levelSystem.RequiredExp);
+        if (GameManager.instance != null)
+        {
+            levelSystem = GameManager.instance.levelSystem;
+            if (levelSystem != null)
+            {
+                levelSystem.ExpChanged += OnExpChanged;
+                levelSystem.LeveledUp += OnLeveledUp;
+                OnExpChanged(levelSystem.Level, levelSystem.CurrentExp, levelSystem.RequiredExp);
+                expShownRatio = expTargetRatio;
+                expFill.anchorMax = new Vector2(expShownRatio, 1f);
+            }
 
-        Player player = GameManager.instance.player;
-        if (player != null && player.TryGetComponent(out playerHealth))
-            playerHealth.Died += OnPlayerDied;
+            playerRef = GameManager.instance.player;
+            if (playerRef != null && playerRef.TryGetComponent(out playerHealth))
+                playerHealth.Died += OnPlayerDied;
+        }
     }
 
     void OnDestroy()
     {
-        if (levelSystem != null) levelSystem.ExpChanged -= OnExpChanged;
+        if (levelSystem != null)
+        {
+            levelSystem.ExpChanged -= OnExpChanged;
+            levelSystem.LeveledUp -= OnLeveledUp;
+        }
         if (playerHealth != null) playerHealth.Died -= OnPlayerDied;
     }
 
@@ -89,24 +115,37 @@ public class GameHud : MonoBehaviour
     {
         RefreshTimer();
         RefreshStatusLine();
+        TickExpBar();
     }
 
     // ── 조립 ──────────────────────────────────────────────
 
     void BuildTimer()
     {
-        Image back = UiFactory.CreateImage("TimerBack", canvas.transform, UiTheme.Fade(theme.background, 0.55f));
-        UiFactory.Place((RectTransform)back.transform,
-                        new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                        new Vector2(0f, 0f), new Vector2(700f, 170f));
+        timerText = UiFactory.CreateText("TimerText", canvas.transform, font,
+                                         74f, TerminalUi.IceHighlight, TextAlignmentOptions.Left);
+        timerText.fontStyle = FontStyles.Bold;
+        timerText.enableAutoSizing = true;
+        timerText.fontSizeMin = 48f;
+        timerText.fontSizeMax = 74f;
+        timerText.raycastTarget = false;
+        UiFactory.Place((RectTransform)timerText.transform,
+                        new Vector2(0f, 1f), new Vector2(0f, 1f),
+                        new Vector2(48f, -22f), new Vector2(360f, 88f));
 
-        timerText = UiFactory.CreateText("TimerText", back.transform, font,
-                                         120f, theme.text, TextAlignmentOptions.Center);
-        UiFactory.Stretch((RectTransform)timerText.transform, Vector2.zero, Vector2.one);
+        if (timerText.fontMaterial != null)
+        {
+            timerText.fontMaterial.EnableKeyword("OUTLINE_ON");
+            timerText.outlineWidth = 0.28f;
+            timerText.outlineColor = new Color32(6, 10, 16, 255);
+        }
     }
 
     void BuildExpBar()
     {
+        expBackColor = TerminalUi.BgDeep;
+        expFillColor = TerminalUi.TerminalCyan;
+
         Image back = UiFactory.CreateImage("ExpBar", canvas.transform, expBackColor);
         var backRect = (RectTransform)back.transform;
         UiFactory.Stretch(backRect, Vector2.zero, new Vector2(1f, 0f));
@@ -114,40 +153,75 @@ public class GameHud : MonoBehaviour
         backRect.sizeDelta = new Vector2(0f, expBarHeight);
         backRect.anchoredPosition = Vector2.zero;
 
+        Image topLine = UiFactory.CreateImage("TopAccent", back.transform, TerminalUi.MidGreen);
+        topLine.sprite = TerminalUi.GetPixelSprite();
+        topLine.raycastTarget = false;
+        UiFactory.Place(topLine.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                        Vector2.zero, new Vector2(0f, 3f));
+        topLine.rectTransform.anchorMin = new Vector2(0f, 1f);
+        topLine.rectTransform.anchorMax = new Vector2(1f, 1f);
+
         Image fill = UiFactory.CreateImage("Fill", back.transform, expFillColor);
+        fill.sprite = TerminalUi.GetGaugeFillSprite();
+        fill.type = Image.Type.Sliced;
+        fill.raycastTarget = false;
+        expFillImage = fill;
         expFill = (RectTransform)fill.transform;
         UiFactory.Stretch(expFill, Vector2.zero, new Vector2(0f, 1f));
 
+        TerminalUi.AddGaugeTicks(backRect, 10, new Color(0.02f, 0.04f, 0.06f, 0.72f));
+
         expText = UiFactory.CreateText("Label", back.transform, font,
                                        46f, theme.text, TextAlignmentOptions.Center);
+        expText.raycastTarget = false;
         UiFactory.Stretch((RectTransform)expText.transform, Vector2.zero, Vector2.one);
 
-        // 게이지가 배경(밝은 회색)이든 채움(청록)이든 항상 읽히게 테두리를 준다
+        // 게이지가 배경이든 채움이든 항상 읽히게 테두리를 준다
         expText.fontMaterial.EnableKeyword("OUTLINE_ON");
-        expText.outlineWidth = 0.2f;
-        expText.outlineColor = new Color32(0, 0, 0, 255);
+        expText.outlineWidth = 0.24f;
+        expText.outlineColor = new Color32(6, 10, 16, 255);
     }
 
     void BuildGameOver()
     {
-        Image dim = UiFactory.CreateImage("GameOverPanel", canvas.transform, UiTheme.Fade(theme.background, 0.75f));
+        Image dim = UiFactory.CreateImage("GameOverPanel", canvas.transform, UiTheme.Fade(TerminalUi.BgDeep, 0.82f));
         dim.raycastTarget = true;
 
         gameOverPanel = (RectTransform)dim.transform;
         UiFactory.Stretch(gameOverPanel, Vector2.zero, Vector2.one);
 
-        TMP_Text title = UiFactory.CreateText("Title", gameOverPanel, font,
-                                              200f, theme.warn, TextAlignmentOptions.Center);
+        TerminalUi.PanelParts win = TerminalUi.CreateWindow(
+            "GameOverCard",
+            gameOverPanel,
+            TerminalUi.RansomCrimson,
+            TerminalUi.CardFace,
+            withLed: true,
+            ledColor: TerminalUi.RansomCrimson);
+        UiFactory.Place(win.Root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                        Vector2.zero, new Vector2(1560f, 440f));
+
+        Transform body = win.InnerFace.transform;
+
+        TMP_Text panic = UiFactory.CreateText("Panic", body, font,
+                                              40f, TerminalUi.RansomGold, TextAlignmentOptions.Center);
+        UiFactory.Place((RectTransform)panic.transform,
+                        new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                        new Vector2(0f, -34f), new Vector2(1400f, 52f));
+        panic.text = "> FATAL_KERNEL_PANIC";
+
+        TMP_Text title = UiFactory.CreateText("Title", body, font,
+                                              184f, TerminalUi.RansomCrimson, TextAlignmentOptions.Center);
+        title.fontStyle = FontStyles.Bold;
         UiFactory.Place((RectTransform)title.transform,
                         new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                        new Vector2(0f, 80f), new Vector2(2400f, 260f));
+                        new Vector2(0f, 10f), new Vector2(1460f, 220f));
         title.text = "GAME OVER";
 
-        TMP_Text sub = UiFactory.CreateText("Sub", gameOverPanel, font,
-                                            64f, theme.dim, TextAlignmentOptions.Center);
+        TMP_Text sub = UiFactory.CreateText("Sub", body, font,
+                                            52f, theme.dim, TextAlignmentOptions.Center);
         UiFactory.Place((RectTransform)sub.transform,
-                        new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                        new Vector2(0f, -120f), new Vector2(2400f, 100f));
+                        new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                        new Vector2(0f, 34f), new Vector2(1400f, 70f));
         sub.text = " > process terminated : PLAYER_01";
 
         gameOverPanel.gameObject.SetActive(false);
@@ -204,11 +278,58 @@ public class GameHud : MonoBehaviour
             $"lv {levelSystem.Level} kills {RunDirector.KillCount}");
     }
 
+    void TickExpBar()
+    {
+        if (expFill == null) return;
+
+        expShownRatio = Mathf.Lerp(expShownRatio, expTargetRatio, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+        expFill.anchorMax = new Vector2(expShownRatio, 1f);
+
+        if (expFlashRemain > 0f)
+        {
+            expFlashRemain = Mathf.Max(0f, expFlashRemain - Time.unscaledDeltaTime);
+            if (expFillImage != null)
+                expFillImage.color = Color.Lerp(expFillColor, Color.white, (expFlashRemain / 0.14f) * 0.65f);
+        }
+        else if (expFillImage != null && expFillImage.color != expFillColor)
+        {
+            expFillImage.color = expFillColor;
+        }
+    }
+
     void OnExpChanged(int level, int current, int required)
     {
-        float ratio = required > 0 ? Mathf.Clamp01((float)current / required) : 0f;
-        expFill.anchorMax = new Vector2(ratio, 1f);
+        expTargetRatio = required > 0 ? Mathf.Clamp01((float)current / required) : 0f;
+        expFlashRemain = 0.14f;
         expText.text = $"Lv {level}  {current}/{required}";
+    }
+
+    void OnLeveledUp(int newLevel)
+    {
+        expShownRatio = 0f;
+        if (playerRef == null) return;
+
+        Vector2 center = playerRef.transform.position;
+        int enemyMask = LayerMask.GetMask("Enemy");
+        Collider2D[] hits = Physics2D.OverlapCircleAll(center, 5.5f, enemyMask);
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider2D col = hits[i];
+            if (col == null) continue;
+            if (!col.TryGetComponent(out Enemy e)) e = col.GetComponentInParent<Enemy>();
+            if (e == null || !e.IsAlive || e.IsStationary) continue;
+
+            Vector2 away = (Vector2)e.transform.position - center;
+            if (away.sqrMagnitude < 0.0001f) away = Random.insideUnitCircle.normalized;
+            e.Displace(away.normalized * 2.2f, 0.25f);
+        }
+
+        Color ringCol = theme != null ? theme.accent : new Color(0.302f, 0.816f, 0.882f);
+        CombatVfx.SpawnRing(center, 0.4f, 5.5f, 0.35f, ringCol, 58);
+        CombatVfx.ShowCallout(center + Vector2.up * 1.2f, $"LEVEL {newLevel}!", ringCol, 6.0f, 0.9f);
+        CameraJuice.ZoomPunch(-0.25f, 0.2f);
+        SynthSfx.PlayLevelShock();
     }
 
     void OnPlayerDied()

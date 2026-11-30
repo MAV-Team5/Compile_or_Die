@@ -289,6 +289,7 @@ public class RansomwareBoss : MonoBehaviour
     string channelText;   // 증강 암호화 기 모으기
 
     public int Phase => phase;
+    public bool SuppressLeashGrab => !started || transitioning || phaseChangePending || groggyRemain > 0f || ultimateActive || cageActive || dashing;
 
     Color Warn => phase == 2 ? warnColorPhase2 : warnColor;
     Color Hit => phase == 2 ? hitColorPhase2 : hitColor;
@@ -310,6 +311,39 @@ public class RansomwareBoss : MonoBehaviour
             aura.sortingOrder = 50;
             aura.color = Color.clear;
         }
+
+        ApplyAggressiveTuning();
+    }
+
+    void ApplyAggressiveTuning()
+    {
+        patternDelay = new Vector2(Mathf.Min(patternDelay.x, 0.45f), Mathf.Min(patternDelay.y, 0.85f));
+        phase2CooldownScale = Mathf.Min(phase2CooldownScale, 0.45f);
+        firstPatternDelay = Mathf.Min(firstPatternDelay, 0.65f);
+        zoneWarn = Mathf.Min(zoneWarn, 0.65f);
+        zoneDps = Mathf.Max(zoneDps, 18f);
+        zoneDpsPhase2 = Mathf.Max(zoneDpsPhase2, 22f);
+        beamSpin = Mathf.Max(beamSpin, 46f);
+        beamSpinPhase2 = Mathf.Max(beamSpinPhase2, 65f);
+        beamDps = Mathf.Max(beamDps, 36f);
+        beamDpsPhase2 = Mathf.Max(beamDpsPhase2, 48f);
+        fanBullets = Mathf.Max(fanBullets, 18);
+        fanVolleys = Mathf.Max(fanVolleys, 4);
+        fanInterval = Mathf.Min(fanInterval, 0.20f);
+        barrageRingBullets = Mathf.Max(barrageRingBullets, 22);
+        bulletSpeed = Mathf.Max(bulletSpeed, 13.5f);
+        bulletDamage = Mathf.Max(bulletDamage, 12f);
+        dashWarn = Mathf.Min(dashWarn, 0.42f);
+        dashSpeed = Mathf.Max(dashSpeed, 52f);
+        dashDamage = Mathf.Max(dashDamage, 20f);
+        dashRingBullets = Mathf.Max(dashRingBullets, 28);
+        cageWallDamage = Mathf.Max(cageWallDamage, 14f);
+        cageRingInterval = Mathf.Min(cageRingInterval, 1.05f);
+        laserTrackTime = Mathf.Min(laserTrackTime, 1.40f);
+        laserTrackTimePhase2 = Mathf.Min(laserTrackTimePhase2, 0.90f);
+        laserDamage = Mathf.Max(laserDamage, 22f);
+        laserDamagePhase2 = Mathf.Max(laserDamagePhase2, 17f);
+        shockwaveDamage = Mathf.Max(shockwaveDamage, 24f);
     }
 
     void OnEnable()
@@ -370,6 +404,7 @@ public class RansomwareBoss : MonoBehaviour
             body.Invulnerable = false;
             body.movementLocked = false;
             body.damageTakenMultiplier = 1f;
+            body.minHealthRatioFloor = 0f;
         }
         if (aura != null) aura.color = Color.clear;
     }
@@ -391,9 +426,13 @@ public class RansomwareBoss : MonoBehaviour
         if (invulnerableRemain > 0f) invulnerableRemain -= dt;
         if (groggyRemain > 0f) groggyRemain -= dt;
 
+        bool groggy = groggyRemain > 0f;
+        body.minHealthRatioFloor = phase == 1
+            ? phase2Ratio
+            : ((groggy || AllSeen(Phase2Order, seenPhase2)) ? 0f : deathGuardRatio);
+
         UpdateGuards();
 
-        bool groggy = groggyRemain > 0f;
         // 기절하면 방화벽(보호막)이 꺼져 무조건 피해가 들어간다. 연출 중(전환)만 예외
         body.Invulnerable = transitioning || phaseChangePending || (!groggy && (shielded || invulnerableRemain > 0f));
         body.movementLocked = dashing || groggy || transitioning || ultimateActive;
@@ -502,6 +541,7 @@ public class RansomwareBoss : MonoBehaviour
     {
         yield return null;
         started = true;
+        body.minHealthRatioFloor = phase2Ratio;
         baseScale = transform.localScale;
 
         if (GameManager.instance != null && GameManager.instance.player != null)
@@ -516,10 +556,11 @@ public class RansomwareBoss : MonoBehaviour
         StartCoroutine(HealPatches());
 
         // 등장 인사로 하나 — 처음 안내(경고 배너)가 완전히 끝난 뒤에 잠근다. 키 조각도 그때 깔린다
-        while (BannerBusy) yield return null;
-        EncryptAugments(1, "YOUR FILES HAVE BEEN ENCRYPTED");
+        while (BannerBusy && !phaseChangePending) yield return null;
+        if (!phaseChangePending) EncryptAugments(1, "YOUR FILES HAVE BEEN ENCRYPTED");
 
-        yield return new WaitForSeconds(firstPatternDelay);
+        for (float t = 0f; t < firstPatternDelay && !phaseChangePending; t += Time.deltaTime)
+            yield return null;
 
         int index = 0;
         while (body.IsAlive)
@@ -614,6 +655,10 @@ public class RansomwareBoss : MonoBehaviour
     {
         groggyRemain = Mathf.Max(groggyRemain, duration);
         SfxPlayer.Play(groggyClip, 1f, 0.3f, SfxTier.Priority);
+        CameraJuice.ZoomPunch(-0.28f, 0.20f);
+        CombatVfx.SpawnRing(transform.position, 0.5f, 4.5f, 0.32f, fragmentColor, 60);
+        CombatVfx.SpawnPixelBurst(transform.position, fragmentColor, 12, 6.5f, 0.32f, 0.24f, 61);
+        CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 2.0f, "SYSTEM STUNNED!", fragmentColor, 6.4f, 1.0f);
 
         if (stopPattern) AbortPattern();
         else CleanupPatternState();
@@ -687,13 +732,19 @@ public class RansomwareBoss : MonoBehaviour
             Log(l => l.System($"BOSS INCOMING — {cleared} process(es) terminated."));
         }
 
-        foreach (ExpMove orb in FindObjectsByType<ExpMove>(FindObjectsSortMode.None))
+        foreach (ExpMove orb in FindObjectsByType<ExpMove>())
             if (orb != null) orb.ForcePull();
 
         // 화면 상단 체력바 — 할로윈 보스와 같은 것을 쓴다(체력 비율만 읽는다)
         var barGo = new GameObject("Ransomware Boss Bar");
         bar = barGo.AddComponent<HalloweenBossBar>();
         bar.Build(body, "RANSOMWARE", phase2Ratio);
+
+        CameraJuice.Shake(0.45f, 0.30f);
+        CameraJuice.ZoomPunch(-0.35f, 0.25f);
+        CombatVfx.SpawnRing(transform.position, 0.6f, 6.2f, 0.40f, hitColor, 60);
+        CombatVfx.SpawnPixelBurst(transform.position, hitColor, 14, 7f, 0.35f, 0.28f, 61);
+        ScreenFeedbackOverlay.FlashAccent(hitColor, 0.32f, 0.25f);
 
         ShowBanner("WARNING: RANSOMWARE DETECTED", "증강이 암호화된다 — 초록 키 조각을 모아 되찾아라", hitColor, 2.5f);
     }
@@ -705,12 +756,12 @@ public class RansomwareBoss : MonoBehaviour
         float ratio = body.HealthRatio;
 
         // 1페이즈 체력을 다 깎으면 그 자리에서 넘어간다 — 패턴이 끝나기를 기다리지 않는다(MainLoop 가 끊는다)
-        if (phase == 1 && !phaseChangePending && ratio <= phase2Ratio)
+        if (phase == 1 && !phaseChangePending && ratio <= phase2Ratio + 0.001f)
         {
             SetShield(false);
             phaseChangePending = true;
         }
-        else if (phase == 2 && ratio <= deathGuardRatio)
+        else if (phase == 2 && ratio <= deathGuardRatio + 0.001f)
         {
             SetShield(!AllSeen(Phase2Order, seenPhase2), "ENCRYPTED SHIELD — final sequence running.");
         }
@@ -786,7 +837,7 @@ public class RansomwareBoss : MonoBehaviour
 
         ClearHazards();
         // 날아가던 탄도 걷는다 — 연출이 끝나고 게임이 다시 돌 때 뒤통수를 맞지 않게
-        foreach (RansomwareBullet b in FindObjectsByType<RansomwareBullet>(FindObjectsSortMode.None))
+        foreach (RansomwareBullet b in FindObjectsByType<RansomwareBullet>())
             if (b != null) Destroy(b.gameObject);
 
         // 0) 복호화 키 타이핑 → 가짜 STAGE CLEAR → 화면이 깨지고 흔들리며 "아직 안 끝났다" (게임 정지)
@@ -799,13 +850,22 @@ public class RansomwareBoss : MonoBehaviour
 
         Log(l => l.Error("FATAL: YOUR FILES ARE ENCRYPTED"));
 
-        // 1) 후드를 벗는 전환 프레임 — 0.5초, 몸이 떨린다
+        // 1) 후드를 벗는 전환 프레임 — 0.5초, 몸이 떨린다 + 도트 번개 스파크
         SfxPlayer.Play(phase2GlitchClip, 1f, 0.5f, SfxTier.Priority);
         transitionAnimStart = Time.time;
         Vector3 home = transform.position;
+        float burstTimer = 0f;
         for (float t = 0f; t < 0.5f; t += Time.deltaTime)
         {
             transform.position = home + (Vector3)(Random.insideUnitCircle * 0.25f);
+            burstTimer -= Time.deltaTime;
+            if (burstTimer <= 0f)
+            {
+                burstTimer = 0.12f;
+                Vector2 sparkAt = (Vector2)home + Random.insideUnitCircle * 2.8f;
+                CombatVfx.SpawnPixelLightning(home, sparkAt, hitColorPhase2, 0.14f, 0.14f, 62);
+                CombatVfx.SpawnPixelBurst(home, hitColorPhase2, 5, 6f, 0.22f, 0.20f, 62);
+            }
             yield return null;
         }
         transform.position = home;
@@ -824,6 +884,10 @@ public class RansomwareBoss : MonoBehaviour
         // 3) 몸이 커지고, 체력바가 붉게 다시 차오르고, 큰 배너 + 세 겹 충격파
         transform.localScale = baseScale * phase2SizeScale;
         if (bar != null) bar.SetPhase(2);
+        CameraJuice.Shake(0.55f, 0.35f);
+        ScreenFeedbackOverlay.FlashAccent(hitColorPhase2, 0.45f, 0.35f);
+        CombatVfx.SpawnRing(transform.position, 0.6f, 7.5f, 0.42f, hitColorPhase2, 62);
+        CombatVfx.SpawnPixelBurst(transform.position, hitColorPhase2, 16, 8f, 0.36f, 0.28f, 63);
         ShowBanner("PHASE 2 — FATAL: YOUR FILES ARE ENCRYPTED", "모든 패턴 v2.0 · 몸값 요구 해금", hitColorPhase2, 1.8f);
 
         // 타이핑 결과 — 성공하면 잠긴 증강을 전부 풀고 2페이즈 시작 잠금도 면한다
@@ -963,6 +1027,9 @@ public class RansomwareBoss : MonoBehaviour
     IEnumerator Shockwave(Vector2 center)
     {
         SfxPlayer.Play(shockwaveClip, 1f, 0.2f, SfxTier.Priority);
+        CameraJuice.Shake(0.32f, 0.20f);
+        CombatVfx.SpawnRing(center, 0.8f, shockwaveRadius, shockwaveRadius / Mathf.Max(1f, shockwaveSpeed), hitColorPhase2, 52);
+        CombatVfx.SpawnPixelBurst(center, hitColorPhase2, 12, 8f, 0.32f, 0.26f, 54);
         GameObject go = NewHazard("Phase Shockwave");
         LineRenderer ring = AddLine(go, "Ring", 1.1f, hitColorPhase2);
         bool hit = false;
@@ -1056,6 +1123,8 @@ public class RansomwareBoss : MonoBehaviour
         Circle(edge, center, radius);
         SetColor(edge, hit);
         foreach (LineRenderer l in lockIcon) SetColor(l, hit);
+        CombatVfx.SpawnRing(center, radius * 0.4f, radius, 0.24f, hit, 50);
+        CombatVfx.SpawnPixelBurst(center, hit, 8, 5f, 0.26f, 0.22f, 51);
 
         float tick = 0f;
         for (float t = 0f; t < zoneActive; t += Time.deltaTime)
@@ -1290,9 +1359,17 @@ public class RansomwareBoss : MonoBehaviour
             SfxPlayer.Play(dashClip, 0.95f, 0.05f, SfxTier.Hazard);
             bool hit = false;
             float hitRadius = BodyRadius();
+            float ghostClock = 0f;
             while (body.IsAlive)
             {
                 yield return new WaitForFixedUpdate();
+
+                ghostClock -= Time.fixedDeltaTime;
+                if (ghostClock <= 0f)
+                {
+                    ghostClock = 0.05f;
+                    DashGhost.Spawn(transform, Hit, 0.22f);
+                }
 
                 Vector2 pos = rigid.position;
                 Vector2 next = Vector2.MoveTowards(pos, end, dashSpeed * Time.fixedDeltaTime);
@@ -1308,6 +1385,8 @@ public class RansomwareBoss : MonoBehaviour
                 if ((next - end).sqrMagnitude < 0.01f) break;
             }
 
+            CameraJuice.Shake(0.24f, 0.14f);
+            CombatVfx.SpawnPixelBurst(end, Hit, 10, 6.5f, 0.26f, 0.24f, 56);
             FireRing(end, dashRingBullets, Random.Range(0f, 360f));
             dashing = false;
             yield return new WaitForSeconds(0.3f);
@@ -1447,6 +1526,9 @@ public class RansomwareBoss : MonoBehaviour
 
         // 3) 발사 — 굳은 방향 그대로. 판정은 발사 동안 한 번만
         SfxPlayer.Play(laserFireClip, 0.95f, 0.08f, SfxTier.Hazard);
+        CameraJuice.Shake(0.26f, 0.15f);
+        CombatVfx.SpawnPixelStar(from, hit, 1.4f, 0.22f, 60);
+        CombatVfx.SpawnPixelLightning(from, end, hit, 0.22f, 0.20f, 59);
         LineRenderer glow = AddLine(go, "Glow", laserWidth * 2.4f, new Color(hit.r, hit.g, hit.b, 0.3f));
         LineRenderer beam = AddLine(go, "Beam", laserWidth, hit);
         LineRenderer core = AddLine(go, "Core", laserWidth * 0.35f, Color.white);
@@ -2064,8 +2146,24 @@ public class RansomwareBoss : MonoBehaviour
         var br = (RectTransform)band.transform;
         br.anchorMin = new Vector2(0f, 0.5f); br.anchorMax = new Vector2(1f, 0.5f);
         br.sizeDelta = new Vector2(0f, 170f);
-        br.anchoredPosition = new Vector2(0f, 180f);
-        band.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+        br.anchoredPosition = new Vector2(0f, 100f);
+        band.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.62f);
+
+        // 도트 터미널 스타일 상하단 네온 보더 라인
+        foreach (float yNorm in new[] { 1f, 0f })
+        {
+            var edgeGo = new GameObject("EdgeLine", typeof(RectTransform), typeof(Image));
+            edgeGo.transform.SetParent(band.transform, false);
+            var er = (RectTransform)edgeGo.transform;
+            er.anchorMin = new Vector2(0f, yNorm);
+            er.anchorMax = new Vector2(1f, yNorm);
+            er.pivot = new Vector2(0.5f, yNorm);
+            er.sizeDelta = new Vector2(0f, 4f);
+            er.anchoredPosition = Vector2.zero;
+            var eImg = edgeGo.GetComponent<Image>();
+            eImg.color = new Color(color.r, color.g, color.b, 0.85f);
+            eImg.raycastTarget = false;
+        }
 
         head = BannerText(band.transform, title, 64f, color, new Vector2(0f, 22f));
         if (!string.IsNullOrEmpty(sub)) BannerText(band.transform, sub, 30f, Color.white, new Vector2(0f, -42f));
@@ -2115,6 +2213,8 @@ public class RansomwareBoss : MonoBehaviour
             if (go == null) yield break;
             group.alpha = t < 0.15f ? t / 0.15f : 1f - Mathf.Clamp01((t - life + 0.4f) / 0.4f);
             head.transform.localScale = Vector3.one * (1f + 0.15f * Mathf.Max(0f, 1f - t * 5f));
+            float glitchX = t < 0.18f ? Mathf.Sin(t * 95f) * 8f * (1f - t / 0.18f) : 0f;
+            head.transform.localPosition = new Vector3(glitchX, 22f, 0f);
             yield return null;
         }
         if (go != null) { overlays.Remove(go); Destroy(go); }
@@ -2207,7 +2307,9 @@ public class RansomwareBoss : MonoBehaviour
 
     void Hurt(float amount)
     {
-        if (playerHealth != null && playerHealth.AcceptsDamage) playerHealth.TakeDamage(amount);
+        if (playerHealth == null) return;
+        if (playerHealth.AcceptsDamage) playerHealth.TakeDamage(amount);
+        else if (playerHealth.IsDashInvulnerable) playerHealth.TryTriggerPerfectDodge(transform.position, isProjectileOrHazard: true);
     }
 
     static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)

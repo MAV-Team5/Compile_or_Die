@@ -204,7 +204,7 @@ public class HalloweenBossShow : MonoBehaviour
         if (phase == 1 && boss != null && boss.IsAlive) TrackEngagement(Time.deltaTime);
 
         // 2페이즈 진입
-        if (phase == 1 && boss != null && boss.IsAlive && boss.HealthRatio <= phase2At)
+        if (phase == 1 && boss != null && boss.IsAlive && boss.HealthRatio <= phase2At + 0.001f)
             EnterPhase2();
 
         if (!announced && director.EndingBoss != null)
@@ -224,6 +224,7 @@ public class HalloweenBossShow : MonoBehaviour
             swarm.Begin(boss, arenaMin, arenaMax, ringMaterial != null ? ringMaterial : MakeUnlitMaterial());
 
             phase = 1;
+            boss.minHealthRatioFloor = phase2At;
             var barGo = new GameObject("Halloween Boss Bar");
             barGo.transform.SetParent(transform, false);
             bar = barGo.AddComponent<HalloweenBossBar>();
@@ -299,6 +300,7 @@ public class HalloweenBossShow : MonoBehaviour
     void EnterPhase2()
     {
         phase = 2;
+        if (boss != null) boss.minHealthRatioFloor = 0f;
 
         // 2페이즈 체력을 플레이어 DPS 에 맞춘다 — 최대·현재 체력을 같이 늘려 비율(50%)은 그대로,
         // 남은 체력만 커진다. 체력바는 비율만 읽으므로 2페이즈 바(50→0%)가 그만큼 느리게 줄어든다

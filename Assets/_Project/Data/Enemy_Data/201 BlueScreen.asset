@@ -17,8 +17,10 @@ MonoBehaviour:
   rank: 1
   health: 85
   speed: 1.4
-  contactDamage: 8
+  contactDamage: 22
   scale: 2.2
+  personalSpace: 0.5
+  separationStrength: 1
   animatorOverride: {fileID: 0}
   hitFlashDuration: 0.04
   flipToFace: 0
@@ -39,13 +41,13 @@ MonoBehaviour:
     scaleWithRange: 1
     sfx: {fileID: 0}
     sfxVolume: 1
+    sfxTier: 1
     attachToSource: 0
     motionParameter: 
     motionValue: 1
   deathClips:
-  - {fileID: 8300000, guid: 22d872254a3b4eea95e1ee18f28bbe5f, type: 3}
-  - {fileID: 8300000, guid: 387755182562416ebaa1f67746146440, type: 3}
-  - {fileID: 8300000, guid: 3233520f293347c18926f483831b2305, type: 3}
+  - {fileID: 8300000, guid: ba2067f5e80d1482fa8d68f769203593, type: 3}
+  - {fileID: 8300000, guid: ccec191ba656f4fc6b2ffcb549a30969, type: 3}
   deathVolume: 0.85
   deathTier: 2
   deathInterval: 0.03

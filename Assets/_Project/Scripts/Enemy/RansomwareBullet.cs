@@ -79,7 +79,16 @@ public class RansomwareBullet : MonoBehaviour
         float r = hitRadius * transform.localScale.x;
         if (((Vector2)player.position - (Vector2)transform.position).sqrMagnitude <= r * r)
         {
-            if (playerHealth != null && playerHealth.AcceptsDamage) playerHealth.TakeDamage(damage);
+            if (playerHealth != null)
+            {
+                if (!playerHealth.AcceptsDamage)
+                {
+                    if (playerHealth.IsDashInvulnerable)
+                        playerHealth.TryTriggerPerfectDodge(transform.position, isProjectileOrHazard: true);
+                    return;
+                }
+                playerHealth.TakeDamage(damage);
+            }
             Destroy(gameObject);
         }
     }

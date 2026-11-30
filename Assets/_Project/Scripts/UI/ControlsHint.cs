@@ -34,10 +34,15 @@ public class ControlsHint : MonoBehaviour
     static readonly (string action, string keys)[] Rows =
     {
         ("이동", "WASD / 방향키"),
-        ("선택", "Space"),
+        ("대시", "Shift (회피 무적)"),
+        ("필살기", "Space (고유 필살기)"),
+        ("선택", "Space / 1~3"),
     };
 
     static bool shownThisSession;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() => shownThisSession = false;
 
     CanvasGroup group;
     Coroutine playing;
@@ -49,6 +54,7 @@ public class ControlsHint : MonoBehaviour
 
     void Play()
     {
+        if (TutorialSettings.Enabled && !TutorialSettings.Completed) return;
         if (onlyFirstRun && shownThisSession) return;
         shownThisSession = true;
 
@@ -102,7 +108,7 @@ public class ControlsHint : MonoBehaviour
         UiTheme theme = UiTheme.Current;
         TMP_FontAsset font = theme.mono;
 
-        Image panel = UiFactory.CreateImage("ControlsHint", transform, UiTheme.Fade(theme.background, 0.85f));
+        Image panel = UiFactory.CreateImage("ControlsHint", transform, TerminalUi.CardFace);
         RectTransform rect = panel.rectTransform;
 
         // 하단 가운데에 붙이고 크기는 글자를 따른다
@@ -110,9 +116,13 @@ public class ControlsHint : MonoBehaviour
         rect.pivot = new Vector2(0.5f, 0f);
         rect.anchoredPosition = new Vector2(0f, bottomOffset);
 
-        Outline border = panel.gameObject.AddComponent<Outline>();
-        border.effectColor = UiTheme.Fade(theme.accent, 0.6f);
-        border.effectDistance = new Vector2(3f, -3f);
+        Image bevel = UiFactory.CreateImage("Bevel", panel.transform, TerminalUi.TerminalCyan);
+        bevel.sprite = TerminalUi.GetBevelFrameSprite();
+        bevel.type = Image.Type.Sliced;
+        bevel.raycastTarget = false;
+        UiFactory.Stretch(bevel.rectTransform, Vector2.zero, Vector2.one);
+        var le = bevel.gameObject.AddComponent<LayoutElement>();
+        le.ignoreLayout = true;
 
         VerticalLayoutGroup layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
         layout.padding = new RectOffset(48, 48, 32, 32);

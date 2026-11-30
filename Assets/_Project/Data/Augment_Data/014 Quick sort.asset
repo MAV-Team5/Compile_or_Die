@@ -19,11 +19,11 @@ MonoBehaviour:
   category: 1
   exclusiveTo: {fileID: 0}
   tags: 000000000b0000001400000020000000
-  icon: {fileID: 8812059922961389601, guid: f8f648a24c6a3417a9d66388331dfd74, type: 3}
-  descriptionTemplate: "\uAE30\uC900\uC810\uC744 \uB358\uC838 \uC8FC\uBCC0 \uC801\uC744
-    \uB458\uB85C \uAC08\uB77C \uD769\uC5B4 \uB193\uB294\uB2E4.\n\uAC08\uB77C\uC9C4
-    \uC801\uC740 \uB454\uD654\uB41C\uB2E4.\n\uD53C\uD574\uB7C9\t: {damage}\n\uCFE8\uD0C0\uC784\t:
-    {cooldown}\n\uBC94\uC704\t: {effectRange}\n\uBD84\uD560 \uAE4A\uC774\t: {depth}"
+  icon: {fileID: 21300000, guid: f8f648a24c6a3417a9d66388331dfd74, type: 3}
+  descriptionTemplate: "<b>PIVOT</b> \uC744 \uB358\uC838 \uC8FC\uBCC0 \uC801\uC744
+    \uCCB4\uB825 \uAE30\uC900\uC73C\uB85C \uC88C\uC6B0 \uBD84\uD560 \uD0C4\uB3C4
+    \uD22C\uCC99 \uD6C4 \uB454\uD654\uC2DC\uD0A8\uB2E4.\n\uD53C\uD574\uB7C9 : {damage} 
+    |  \uCFE8\uD0C0\uC784 : {cooldown}  |  \uBD84\uD560 \uAE4A\uC774 : {depth}"
   rootAugment: {fileID: 0}
   requiredRootLevel: 0
   extensionSlot: 
@@ -130,6 +130,7 @@ MonoBehaviour:
           scaleWithRange: 1
           sfx: {fileID: 0}
           sfxVolume: 1
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1
@@ -150,6 +151,7 @@ MonoBehaviour:
         lifetime: 3
         oneHitPerTarget: 0
         dieWithOrigin: 1
+        pierceToTarget: 0
         homing:
           turnSpeed: 240
           seekRadius: 6
@@ -164,8 +166,8 @@ MonoBehaviour:
           vfx: {fileID: 0}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 8300000, guid: ffa5c579d99d46a9ae848ea10579bd24, type: 3}
-          sfxVolume: 0.7
+          sfx: {fileID: 8300000, guid: 524cea8340b8c44058313ac69978f0b4, type: 3}
+          sfxVolume: 0.54
           sfxTier: 1
           attachToSource: 0
           motionParameter: 
@@ -214,8 +216,9 @@ MonoBehaviour:
           vfx: {fileID: 0}
           vfxScale: 1
           scaleWithRange: 1
-          sfx: {fileID: 0}
-          sfxVolume: 1
+          sfx: {fileID: 8300000, guid: f64a5ab67f2884dcc84ff283d5978817, type: 3}
+          sfxVolume: 0.58
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1

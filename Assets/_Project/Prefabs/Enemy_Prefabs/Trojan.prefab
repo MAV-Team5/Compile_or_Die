@@ -241,11 +241,12 @@ MonoBehaviour:
     scaleWithRange: 1
     sfx: {fileID: 0}
     sfxVolume: 1
+    sfxTier: 1
     attachToSource: 0
     motionParameter: 
     motionValue: 1
-  revealClip: {fileID: 8300000, guid: df6dcff9bdb84aa4a7b5084399861e93, type: 3}
-  dashClip: {fileID: 8300000, guid: 3625678851ad4a16930c43a6d6fb7a04, type: 3}
+  revealClip: {fileID: 8300000, guid: abe4382bb10b847db9ecbeeeee28841c, type: 3}
+  dashClip: {fileID: 8300000, guid: 183f9618a07724009be66945d0ea3fb7, type: 3}
   payloadEnemy: {fileID: 11400000, guid: 88880030000000000000000000000030, type: 2}
   payloadCount: 4
   payloadRadius: 1.2

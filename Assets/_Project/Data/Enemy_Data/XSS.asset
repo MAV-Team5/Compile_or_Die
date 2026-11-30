@@ -17,7 +17,7 @@ MonoBehaviour:
   rank: 0
   health: 14
   speed: 2
-  contactDamage: 4
+  contactDamage: 12
   scale: 1.1
   personalSpace: 0.6
   separationStrength: 1
@@ -27,8 +27,8 @@ MonoBehaviour:
   spawnMessage: 
   killMessages:
   - '{name} sanitized.'
-  - 'script tag stripped.'
-  - 'DOM injection blocked.'
+  - script tag stripped.
+  - DOM injection blocked.
   killLog: 1
   deathState: 
   deathDuration: 0.25
@@ -39,13 +39,13 @@ MonoBehaviour:
     scaleWithRange: 1
     sfx: {fileID: 0}
     sfxVolume: 1
+    sfxTier: 1
     attachToSource: 0
     motionParameter: 
     motionValue: 1
   deathClips:
-  - {fileID: 8300000, guid: 85c5222cc47040129b3e28edf25dfb3b, type: 3}
-  - {fileID: 8300000, guid: f529c26e8d9d423993a998542f710c62, type: 3}
-  - {fileID: 8300000, guid: ed601c5210fa478ea89af0c24c9620c8, type: 3}
+  - {fileID: 8300000, guid: 79a95c7e77b5042ec8a1e8a292e89a8c, type: 3}
+  - {fileID: 8300000, guid: 5f890c18bce2843fd8312b05cab00284, type: 3}
   deathVolume: 0.65
   deathTier: 1
   deathInterval: 0.06

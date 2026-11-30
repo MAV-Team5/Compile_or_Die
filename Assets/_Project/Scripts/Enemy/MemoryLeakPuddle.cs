@@ -138,8 +138,8 @@ public class MemoryLeakPuddle : MonoBehaviour
     {
         if (playerInside == null && playerHealthInside == null) return;
 
-        if (playerInside != null && slowMultiplier < 1f && playerInside.SpeedMultiplier <= 1f)
-            playerInside.ApplySpeedBoost(slowMultiplier, slowRefreshDuration);
+        if (playerInside != null && slowMultiplier < 1f)
+            playerInside.ApplySlow(slowMultiplier, slowRefreshDuration);
 
         tickTimer -= Time.deltaTime;
         if (tickTimer > 0f) return;

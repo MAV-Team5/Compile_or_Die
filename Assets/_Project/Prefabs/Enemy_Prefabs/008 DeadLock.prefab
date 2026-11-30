@@ -371,7 +371,7 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 4, y: 4}
+    oldSize: {x: 3, y: 3}
     newSize: {x: 4, y: 4}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
@@ -415,12 +415,16 @@ MonoBehaviour:
   enemyMask:
     serializedVersion: 2
     m_Bits: 64
+  allySearchRadius: 25
+  allyStopDistance: 1.5
+  followSpeed: 2.4
   lockFx:
     vfx: {fileID: 0}
     vfxScale: 1
     scaleWithRange: 1
     sfx: {fileID: 0}
     sfxVolume: 1
+    sfxTier: 1
     attachToSource: 0
     motionParameter: 
     motionValue: 1
@@ -430,10 +434,11 @@ MonoBehaviour:
     scaleWithRange: 1
     sfx: {fileID: 0}
     sfxVolume: 1
+    sfxTier: 1
     attachToSource: 0
     motionParameter: 
     motionValue: 1
-  lockClip: {fileID: 8300000, guid: decaba336dfb404a975f8ab0ae12f406, type: 3}
+  lockClip: {fileID: 8300000, guid: ebd6269e0de9646e1947c912ba0c1467, type: 3}
 --- !u!1 &8491237237329590800
 GameObject:
   m_ObjectHideFlags: 0

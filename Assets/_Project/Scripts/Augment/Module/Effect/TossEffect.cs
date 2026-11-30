@@ -114,6 +114,7 @@ public class TossEffect : EffectModule
         land.Credit = credit;
 
         for (int i = 0; i < landEffects.Count; i++) landEffects[i]?.Apply(land, hit);
+        AugmentConceptJuice.OnBubbleSwapLand(landed, ctx.Stat.effectRange);
 
         // ② 다음 대상. 횟수가 남았고 고를 방법이 있을 때만
         bool canContinue = nextTargeting != null && nextDeliveries.Count > 0 && enemy != null &&

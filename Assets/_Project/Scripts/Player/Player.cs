@@ -33,6 +33,7 @@ public class Player : MonoBehaviour, IFacingProvider
     public Vector2 Facing => facing;
 
     Rigidbody2D rigid;
+    PlayerHealth health;
 
     /// <summary>블루스크린 재부팅 중일 때 이동 입력을 상하좌우 다 반전시킨다. PlayerRebootController 가 켠다.</summary>
     [System.NonSerialized] public bool invertX;
@@ -84,6 +85,7 @@ public class Player : MonoBehaviour, IFacingProvider
 
     float dashRemain;
     int dashLeft = -1;          // 남은 대시 횟수. -1 이면 아직 안 채움(Awake 에서 가득 채운다)
+    int bonusDashCharges;
     float dashRechargeTimer;    // 지금 차오르는 칸의 진행(초)
     float ghostTimer;
     Vector2 dashDir;
@@ -92,7 +94,15 @@ public class Player : MonoBehaviour, IFacingProvider
     public bool IsDashing => dashRemain > 0f;
 
     /// <summary>모아둘 수 있는 대시 횟수.</summary>
-    public int DashMaxCharges => Mathf.Max(1, dashCharges);
+    public int DashMaxCharges => Mathf.Max(1, dashCharges + bonusDashCharges);
+
+    /// <summary>캐릭터 특성 등으로 최대 대시 횟수를 늘린다.</summary>
+    public void AddBonusDashCharges(int extra)
+    {
+        if (extra <= 0) return;
+        bonusDashCharges += extra;
+        if (dashLeft >= 0) dashLeft = Mathf.Min(DashMaxCharges, dashLeft + extra);
+    }
 
     /// <summary>지금 쓸 수 있는 대시 횟수.</summary>
     public int DashCharges => Mathf.Max(0, dashLeft);
@@ -110,13 +120,14 @@ public class Player : MonoBehaviour, IFacingProvider
     /// 하드웨어(키보드) 보정은 런이 시작될 때 <see cref="HardwareBonus"/> 가
     /// <see cref="speed"/> 자체에 곱해둔다 — 여기서 또 곱하지 않는다.
     /// </summary>
-    public float CurrentSpeed => speed * speedMultiplier * slowMultiplier;
+    public float CurrentSpeed => speed * speedMultiplier * slowMultiplier * CombatMomentum.MoveSpeedMultiplier * KernelOverdrive.MoveSpeedMultiplier * KernelPatches.MoveSpeedMultiplier;
 
     void Awake()
     {
         rigid = GetComponent<Rigidbody2D>();
 
         scanner = GetComponent<Scanner>();
+        health = GetComponent<PlayerHealth>();
     }
 
     void Update()
@@ -149,7 +160,7 @@ public class Player : MonoBehaviour, IFacingProvider
 
         if (dashLeft < DashMaxCharges)
         {
-            dashRechargeTimer += Time.deltaTime;
+            dashRechargeTimer += Time.deltaTime * KernelOverdrive.DashRechargeMultiplier;
             if (dashRechargeTimer >= dashRecharge)
             {
                 dashRechargeTimer = 0f;
@@ -159,7 +170,7 @@ public class Player : MonoBehaviour, IFacingProvider
         else dashRechargeTimer = 0f;
 
         Keyboard kb = Keyboard.current;
-        bool pressed = kb != null && kb.shiftKey.wasPressedThisFrame && Time.timeScale > 0f;
+        bool pressed = kb != null && kb.shiftKey.wasPressedThisFrame && Time.timeScale > 0f && !pulling;
 
         if (dashLockRemain > 0f)
         {
@@ -178,11 +189,18 @@ public class Player : MonoBehaviour, IFacingProvider
             dashLeft--;
             dashDir = inputVec.sqrMagnitude > 0.0001f ? inputVec.normalized : facing;
 
-            // 재부팅(입력 반전) 중이면 대시도 반전된다 — 걷기와 같은 규칙
+            // 재부팅(조작 반전) 중이면 대시도 반전된다 — 걷기와 같은 규칙.
+            // 대신 대시 한 번으로 재부팅을 즉시 해제한다.
             if (invertX) dashDir = -dashDir;
+            if (TryGetComponent(out PlayerRebootController reboot) && reboot.IsRebooting)
+                reboot.ForceClear();
 
             dashRemain = dashDuration;
             ghostTimer = 0f;
+            if (health != null) health.GrantDashInvulnerable(dashDuration + 0.06f);
+            KernelOverdrive.OnPlayerDashed(transform.position, dashDir);
+            KernelPatches.OnPlayerDashed(transform.position);
+            CameraJuice.Nudge(dashDir, 0.22f, 0.11f);
             SfxPlayer.Play(dashClip, dashVolume, 0.05f, SfxTier.Combat);
         }
 
@@ -191,13 +209,59 @@ public class Player : MonoBehaviour, IFacingProvider
         ghostTimer -= Time.deltaTime;
         if (ghostTimer <= 0f)
         {
-            ghostTimer = ghostInterval;
-            DashGhost.Spawn(transform, ghostTint, ghostLife);
+            bool warp = KernelOverdrive.IsActive && KernelOverdrive.ActiveCharacterId == 2;
+            ghostTimer = warp ? Mathf.Min(ghostInterval, 0.025f) : ghostInterval;
+            Color tint = warp ? new Color(0.28f, 0.94f, 1f, 0.9f) : ghostTint;
+            DashGhost.Spawn(transform, tint, ghostLife);
         }
     }
 
+    bool pulling;
+    Vector2 pullStart;
+    Vector2 pullEnd;
+    float pullElapsed;
+    float pullDuration;
+    float pullGhostTimer;
+
+    public bool IsBeingPulled => pulling;
+
+    public void StartPull(Vector2 destination, float duration)
+    {
+        dashRemain = 0f;
+        knockRemain = 0f;
+        pulling = true;
+        pullStart = rigid != null ? rigid.position : (Vector2)transform.position;
+        pullEnd = destination;
+        pullElapsed = 0f;
+        pullDuration = Mathf.Max(0.08f, duration);
+        pullGhostTimer = 0f;
+    }
+
+    public void CancelPull() => pulling = false;
+
     private void FixedUpdate()
     {
+        if (pulling)
+        {
+            pullElapsed += Time.fixedDeltaTime;
+            float t = Mathf.Clamp01(pullElapsed / pullDuration);
+            float ease = t < 0.5f
+                ? 4f * t * t * t
+                : 1f - Mathf.Pow(-2f * t + 2f, 3f) * 0.5f;
+
+            rigid.MovePosition(Vector2.Lerp(pullStart, pullEnd, ease));
+
+            pullGhostTimer -= Time.fixedDeltaTime;
+            if (pullGhostTimer <= 0f)
+            {
+                pullGhostTimer = 0.035f;
+                DashGhost.Spawn(transform, new Color(1f, 0.25f, 0.55f, 0.9f), 0.20f);
+            }
+
+            if (t >= 1f) pulling = false;
+            return;
+        }
+
         // 넉백은 대시보다 먼저 본다 — 맞고 밀리는 중에 대시로 상쇄되면 넉백이 안 읽힌다
         if (knockRemain > 0f)
         {
@@ -243,6 +307,32 @@ public class Player : MonoBehaviour, IFacingProvider
         slowRemain = Mathf.Max(slowRemain, duration);
     }
 
+    /// <summary>저스트 회피 성공 시 대시 재충전 진행도를 즉시 돌려준다.</summary>
+    public void RefundDashCharge(float ratio)
+    {
+        if (ratio <= 0f) return;
+
+        int max = DashMaxCharges;
+        if (dashLeft < 0) dashLeft = max;
+        if (dashLeft >= max) return;
+
+        dashRechargeTimer += dashRecharge * ratio;
+        while (dashRechargeTimer >= dashRecharge && dashLeft < max)
+        {
+            dashRechargeTimer -= dashRecharge;
+            dashLeft++;
+        }
+
+        if (dashLeft >= max) dashRechargeTimer = 0f;
+    }
+
+    /// <summary>대시 충전 칸을 모두 즉시 채운다.</summary>
+    public void RefillAllDashCharges()
+    {
+        dashLeft = DashMaxCharges;
+        dashRechargeTimer = 0f;
+    }
+
     /// <summary><paramref name="direction"/> 쪽으로 <paramref name="distance"/> 만큼 <paramref name="duration"/> 초에 걸쳐 밀려난다.</summary>
     public void Knockback(Vector2 direction, float distance, float duration = 0.18f)
     {
@@ -265,7 +355,8 @@ public class Player : MonoBehaviour, IFacingProvider
     /// <summary>경험치는 LevelSystem 이 소유한다. 여기서는 전달만 한다.</summary>
     public void GetExp(int amount)
     {
-        GameManager.instance.levelSystem.AddExp(amount);
+        if (GameManager.instance != null && GameManager.instance.levelSystem != null)
+            GameManager.instance.levelSystem.AddExp(amount);
 
         // 로그는 따로 — 짧은 시간에 여러 번 먹으면 로그 창이 한 줄로 묶어준다
         if (LogManager.Instance != null) LogManager.Instance.ExpGained(amount);

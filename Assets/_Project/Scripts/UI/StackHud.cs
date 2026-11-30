@@ -57,9 +57,10 @@ public class StackHud : MonoBehaviour
         label = UiFactory.CreateText("StackHud", canvas.transform, font, fontSize,
                                      fillingColor, TextAlignmentOptions.Center);
 
+        float y = Mathf.Max(anchoredPosition.y, 156f);
         UiFactory.Place((RectTransform)label.transform,
                         new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                        anchoredPosition, new Vector2(420f, 48f));
+                        new Vector2(anchoredPosition.x, y), new Vector2(420f, 48f));
 
         label.gameObject.SetActive(false);
     }

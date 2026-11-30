@@ -4136,8 +4136,8 @@ MonoBehaviour:
   ghostInterval: 0.025
   ghostLife: 0.3
   ghostTint: {r: 0.45, g: 0.9, b: 1, a: 0.7}
-  dashClip: {fileID: 8300000, guid: c4db68e3b51f77441a26dcea725630ea, type: 3}
-  dashVolume: 0.65
+  dashClip: {fileID: 8300000, guid: 0a6c2686be3a348ec9f631069984c517, type: 3}
+  dashVolume: 0.6
 --- !u!70 &836142189
 CapsuleCollider2D:
   m_ObjectHideFlags: 0
@@ -7176,7 +7176,7 @@ MonoBehaviour:
   tintColor: {r: 0, g: 0.1, b: 0.6, a: 0.35}
   flickerSpeed: 6
   message: REBOOTING...
-  glitchClip: {fileID: 8300000, guid: c9a1059cd25d0d54d84ce573b3696cfd, type: 3}
+  glitchClip: {fileID: 8300000, guid: 7e47bbe56af5442e5b255f003b9b55ad, type: 3}
 --- !u!1 &1417035339
 GameObject:
   m_ObjectHideFlags: 0
@@ -7334,7 +7334,7 @@ MonoBehaviour:
   fallbackPool: {fileID: 11400000, guid: 14de165c4bff2634d9c9cf1b6bf1927e, type: 2}
   canvas: {fileID: 120051866}
   augmentManager: {fileID: 1295043570}
-  font: {fileID: 11400000, guid: 5892d989ac6cc734cbdda122efecd17f, type: 2}
+  font: {fileID: 11400000, guid: 4f50e6c5702b441e9bc323f0c3164877, type: 2}
   rerollIcon: {fileID: 21300000, guid: 2f1745f5c01707a4f926648d50e55e95, type: 3}
   rerollButtonSize: 130
   rerollIconSize: 74
@@ -9347,8 +9347,10 @@ MonoBehaviour:
   holdTime: 0.25
   fadeTime: 0.35
   hitClips:
-  - {fileID: 8300000, guid: daf34a0e7dc9ddf46879063ce658dd49, type: 3}
-  hitVolume: 0.2
+  - {fileID: 8300000, guid: c1663b2d283cd4104b850f7719cd3d7f, type: 3}
+  - {fileID: 8300000, guid: 8cbff760382c549f7bd7a6101b13f118, type: 3}
+  - {fileID: 8300000, guid: af237acaf54794ddb91090e379dca8d2, type: 3}
+  hitVolume: 0.72
   hitParameter: Stop
   retriggerInterval: 0.75
   animatorDriver: {fileID: 1900000006}
@@ -10201,7 +10203,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameHud
   canvas: {fileID: 120051866}
-  font: {fileID: 11400000, guid: 5892d989ac6cc734cbdda122efecd17f, type: 2}
+  font: {fileID: 11400000, guid: 4f50e6c5702b441e9bc323f0c3164877, type: 2}
   expBarHeight: 70
   expFillColor: {r: 0.31, g: 0.77, b: 0.76, a: 1}
   expBackColor: {r: 0.88, g: 0.88, b: 0.88, a: 1}

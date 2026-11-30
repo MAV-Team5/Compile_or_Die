@@ -26,16 +26,43 @@ public static class DamagePipeline
         markBonuses.Clear();
 
         // 2. 탐색 표식 보너스. 여러 표식이 겹치면 각각 다 더해진다
+        bool targetMarked = false;
         if (dmg.TargetTransform != null &&
             dmg.TargetTransform.TryGetComponent(out MarkerHolder marks))
         {
+            targetMarked = marks.Count > 0;
             dmg.Amount += marks.Consume(dmg.BaseAmount, markBonuses);
         }
 
-        // 3. 비트 표식 보너스 — Bitwise 도입 시 여기에 연결
-        // 4. 크리티컬 판정 — 마우스 업그레이드 도입 시 여기에 연결
+        // 2-1. BINARY SEARCH 시너지: 둔화 또는 최근 넉백된 적에게 피해 +25%
+        if (AugmentSynergy.HasBinarySearch && dmg.TargetTransform != null)
+        {
+            bool slowed = dmg.TargetTransform.TryGetComponent(out StatusHolder sh) && sh.SpeedMultiplier < 0.99f;
+            bool displaced = dmg.TargetTransform.TryGetComponent(out Enemy en) && en.IsRecentlyDisplaced;
+            if (slowed || displaced) dmg.Amount *= 1.25f;
+        }
 
-        // 5. 하드웨어(파워) 최종 배율.
+        // 3. 비트 표식 보너스 — Bitwise 도입 시 여기에 연결
+        // 4. 크리티컬 판정 — 최초 피해(LinkVisited == null)에서만 판정한다.
+        //    전이 피해는 이미 증폭된 값을 물려받으므로 자연스럽게 같이 커진다.
+        if (dmg.LinkVisited == null && !dmg.IsCritical)
+        {
+            float critChance = CombatMomentum.CritChance;
+            if (targetMarked && AugmentSynergy.HasIndexedGraph) critChance += 0.15f;
+            critChance = Mathf.Min(0.90f, critChance);
+
+            if (critChance > 0f && Random.value < critChance)
+            {
+                dmg.IsCritical = true;
+                dmg.Amount *= CombatMomentum.CritMultiplier;
+                CombatMomentum.RecordCrit();
+                KernelOverdrive.AddCritCharge();
+                SynthSfx.PlayCrit();
+                CameraJuice.Shake(0.07f, 0.07f);
+            }
+        }
+
+        // 5. 하드웨어(파워) 및 오버클럭·시너지 최종 배율.
         //
         //    ＊ 반드시 표식·비트 보정을 다 더한 뒤에 곱한다.
         //      먼저 곱하면 표식의 고정 추가피해가 배율을 못 받아
@@ -47,9 +74,13 @@ public static class DamagePipeline
 
         if (!dmg.HardwareApplied)
         {
-            // 스테이지 보정도 여기서 함께 곱한다 — 같은 이유로 전이 피해에 두 번 먹으면 안 된다
+            // 스테이지 보정·오버클럭·시너지·커널 패치 배율도 여기서 함께 곱한다 — 전이 피해에 두 번 먹으면 안 된다
             StageData stage = StageContext.Active;
             multiplier = HardwareBonus.DamageMultiplier
+                       * CombatMomentum.DamageMultiplier
+                       * AugmentSynergy.DamageMultiplier
+                       * KernelPatches.DamageMultiplier
+                       * RunDifficulty.PlayerDamageScale
                        * (stage != null ? stage.playerDamageScale : 1f);
             dmg.Amount *= multiplier;
             dmg.HardwareApplied = true;
@@ -74,6 +105,11 @@ public static class DamagePipeline
 
         // 6. 적용
         dmg.Target.TakeDamage(dmg.Amount);
+        if (dmg.LinkVisited == null)
+            CombatMomentum.OnEnemyHit(dmg.IsCritical);
+
+        if (dmg.TargetTransform != null && dmg.TargetTransform.TryGetComponent(out Enemy hitEnemy) && !hitEnemy.IsStationary)
+            AdaptiveHealthScaler.RecordDamage(dmg.Amount);
 
         // 7-2. 피해를 모아두는 증강(스택)에게도 같은 이유로 여기서 흘려준다
         AugmentDamageLog.Record(dmg);
@@ -89,12 +125,18 @@ public static class DamagePipeline
             hitVisual.Flash();
         }
 
-        // 9. 피격 광원. 전이 피해는 LinkVisited 가 채워져 있어서 여기서 걸러진다 —
+        // 9. 피격 광원 및 도트 아트 스킬 타격 이펙트. 전이 피해는 LinkVisited 가 채워져 있어서 여기서 걸러진다 —
         //    간선을 타고 번질 때마다 광원이 켜지면 한 번의 공격이 화면을 다 번쩍이게 만든다
-        if (dmg.LinkVisited == null && dmg.TargetTransform != null && HitLightPool.Current != null)
+        if (dmg.LinkVisited == null && dmg.TargetTransform != null)
         {
-            HitLightPool.Current.Play(dmg.TargetTransform.position,
-                                      dmg.TargetTransform.GetInstanceID());
+            if (HitLightPool.Current != null)
+                HitLightPool.Current.Play(dmg.TargetTransform.position,
+                                          dmg.TargetTransform.GetInstanceID());
+
+            Color fxColor = dmg.SourceAugment?.Data != null && AugmentPalette.TryGet(dmg.SourceAugment.Data, out Color own)
+                ? own
+                : (UiTheme.Current != null ? UiTheme.Current.accent : new Color(0.3f, 0.9f, 1f));
+            CombatVfx.SpawnSkillHit(dmg.TargetTransform.position, fxColor, dmg.IsCritical);
         }
     }
 
@@ -130,6 +172,6 @@ public static class DamagePipeline
             ? palette.Resolve(dmg)
             : DamageTextStyle.Default;
 
-        DamageTextSpawner.Show(dmg.Amount, dmg.TargetTransform, style);
+        DamageTextSpawner.Show(dmg.Amount, dmg.TargetTransform, style, dmg.IsCritical);
     }
 }

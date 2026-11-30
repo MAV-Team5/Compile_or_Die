@@ -81,8 +81,13 @@ public class SemicolonProjectile : MonoBehaviour
         // 몬스터끼리는 서로 안 맞아야 한다
         if (receiver is Enemy) return;
 
-        // 무적 상태면 통과시킨다 — 여기서 안 막으면 총알만 조용히 사라진다
-        if (!receiver.AcceptsDamage) return;
+        // 무적 상태면 통과시킨다 — 대시 무적 중이면 저스트 회피를 발동한다
+        if (!receiver.AcceptsDamage)
+        {
+            if (receiver is PlayerHealth ph && ph.IsDashInvulnerable)
+                ph.TryTriggerPerfectDodge(transform.position, isProjectileOrHazard: true);
+            return;
+        }
 
         receiver.TakeDamage(damage);
         Despawn();

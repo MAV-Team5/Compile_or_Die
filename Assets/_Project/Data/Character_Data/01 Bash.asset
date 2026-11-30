@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
   characterId: 1
   displayName: BASH
-  tagline: Bash
+  tagline: "표준 셸 — 치명타 +5% · 오버드라이브 충전 +15%"
   unlocked: 1
   visualPrefab: {fileID: 8167401938833401509, guid: 2731f372bafc3c94588e48b416e8cefd, type: 3}
   maxHealth: 100

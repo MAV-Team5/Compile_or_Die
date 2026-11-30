@@ -15,44 +15,62 @@ MonoBehaviour:
   entries:
   - cue: 0
     clips:
-    - {fileID: 8300000, guid: 99e37baf8dd3f3e4abde9a329fb8c272, type: 3}
-    - {fileID: 8300000, guid: 9aa4b6bd579d53644afdbaa25e326fab, type: 3}
-    - {fileID: 8300000, guid: 871171dafc0a89848a4e5a947ccb53df, type: 3}
-    - {fileID: 8300000, guid: 00863e96d38c5b54785ae0758113846e, type: 3}
-    volume: 0.5
-    minInterval: 0.06
+    - {fileID: 8300000, guid: 1541b8559d0274bf99fe846865423c1d, type: 3}
+    - {fileID: 8300000, guid: 6a4dc470bd0824c0b8f568ab8aeb2075, type: 3}
+    volume: 0.42
+    minInterval: 0.05
   - cue: 1
     clips:
-    - {fileID: 8300000, guid: 5fb5076d599098341a850d3fcb71484a, type: 3}
-    volume: 0.5
+    - {fileID: 8300000, guid: 626b71f8d4be343e38faa4c8b9e9d5f8, type: 3}
+    volume: 0.58
+    minInterval: 0.05
+  - cue: 2
+    clips:
+    - {fileID: 8300000, guid: 0e9361c9e2a794eb48f11b80c19c6942, type: 3}
+    volume: 0.55
+    minInterval: 0.05
+  - cue: 3
+    clips:
+    - {fileID: 8300000, guid: 45077460ffc09441da48fedc0a053650, type: 3}
+    volume: 0.55
     minInterval: 0.06
+  - cue: 4
+    clips:
+    - {fileID: 8300000, guid: 127cc47196223435098e2c87f19c1c5c, type: 3}
+    volume: 0.52
+    minInterval: 0.06
+  - cue: 5
+    clips:
+    - {fileID: 8300000, guid: b0a60e3a9bb364b728d946501b4caf92, type: 3}
+    volume: 0.62
+    minInterval: 0.08
   - cue: 6
     clips:
-    - {fileID: 8300000, guid: 50f496a309519104ba695767dccfff3c, type: 3}
-    volume: 0.5
-    minInterval: 0.06
+    - {fileID: 8300000, guid: 1535d82886bdb4f939bbcfc845ba0925, type: 3}
+    volume: 0.72
+    minInterval: 0.15
   - cue: 7
     clips:
-    - {fileID: 8300000, guid: 1e2c1b5063bf0ed4ea20b7da9ad5cb9f, type: 3}
-    volume: 0.5
-    minInterval: 0.1
+    - {fileID: 8300000, guid: 9395ba5341737494fb6f7f87fed56391, type: 3}
+    volume: 0.48
+    minInterval: 0.06
   - cue: 8
     clips:
-    - {fileID: 8300000, guid: 8cc5e5d4cf07a1d4abf269076de7eafa, type: 3}
-    volume: 0.5
-    minInterval: 0.4
+    - {fileID: 8300000, guid: 0c06b5d656b61493faf504d8333c3a1e, type: 3}
+    volume: 0.46
+    minInterval: 0.06
   - cue: 9
     clips:
-    - {fileID: 8300000, guid: c66c87a4bf0131f44997d52619175e59, type: 3}
-    volume: 0.5
-    minInterval: 0.06
+    - {fileID: 8300000, guid: a81e55dda6de94b5f9a535f64450eab4, type: 3}
+    volume: 0.68
+    minInterval: 0.08
   - cue: 10
     clips:
-    - {fileID: 8300000, guid: 9f9b21a311cb8e044a35981f06d06805, type: 3}
-    volume: 0.5
-    minInterval: 0.06
+    - {fileID: 8300000, guid: c3e1fbec0567f440d93077e77c426957, type: 3}
+    volume: 0.6
+    minInterval: 0.08
   - cue: 11
     clips:
-    - {fileID: 8300000, guid: 06cdccde388c49c4e895dd7220bf2abd, type: 3}
-    volume: 0.5
-    minInterval: 1
+    - {fileID: 8300000, guid: 9570a45e91fa84311b40cd71e33f968a, type: 3}
+    volume: 0.36
+    minInterval: 0.04

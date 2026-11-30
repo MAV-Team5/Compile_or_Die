@@ -138,8 +138,8 @@ MonoBehaviour:
   chargePulseScale: 0.12
   chargePulseColor: {r: 1, g: 0.72, b: 0.55, a: 1}
   shootClips:
-  - {fileID: 8300000, guid: 4351535c535a4a4e9985c08354dd647a, type: 3}
-  - {fileID: 8300000, guid: 34a77b6675144effb037b762b7e26285, type: 3}
+  - {fileID: 8300000, guid: a29b8eb03ea334bcab3205d4063fcc31, type: 3}
+  - {fileID: 8300000, guid: fc053194a723c4d71bbf54cdd2ad2279, type: 3}
 --- !u!50 &5000000001
 Rigidbody2D:
   serializedVersion: 5

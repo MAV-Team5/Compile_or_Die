@@ -31,6 +31,9 @@ public class HardwareBonus : MonoBehaviour
     /// </summary>
     public static int ExtraStartRounds { get; private set; }
 
+    /// <summary>마우스 업그레이드 레벨당 추가 크리티컬 확률(2%).</summary>
+    public static float CritChanceBonus { get; private set; }
+
     [Tooltip("＊ 필수 — 부품별 상승폭과 값이 적힌 표. 비우면 하드웨어가 전혀 반영되지 않는다.")]
     [SerializeField] HardwareTable table;
 
@@ -48,6 +51,7 @@ public class HardwareBonus : MonoBehaviour
         // 씬을 다시 시작해도 지난 런 값이 남지 않게 먼저 비운다
         DamageMultiplier = 1f;
         ExtraStartRounds = 0;
+        CritChanceBonus = 0f;
 
         if (table == null)
         {
@@ -57,6 +61,7 @@ public class HardwareBonus : MonoBehaviour
 
         DamageMultiplier = 1f + BonusOf(HardwareKind.Power);
         ExtraStartRounds = Mathf.RoundToInt(BonusOf(HardwareKind.Mainboard));
+        CritChanceBonus = PlayerProgress.ActiveLevel(HardwareKind.Mouse) * 0.02f;
     }
 
     /// <summary>

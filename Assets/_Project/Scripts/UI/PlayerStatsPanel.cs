@@ -32,7 +32,11 @@ public class PlayerStatsPanel : MonoBehaviour
 
     readonly StringBuilder sb = new();
 
-    void OnEnable() => Refresh();
+    void OnEnable()
+    {
+        Refresh();
+        PauseTutorialWidget.AttachIfNeeded(transform);
+    }
 
     /// <summary>바깥에서 강제로 다시 그리고 싶을 때.</summary>
     public void Refresh()
@@ -61,7 +65,10 @@ public class PlayerStatsPanel : MonoBehaviour
                 : $"   ({Signed(player.SpeedMultiplier - 1f, percent: true)})";
 
             Row("이동속도", $"{player.CurrentSpeed:0.#}{boost}");
+            Row("대시", $"{player.DashCharges} / {player.DashMaxCharges}");
         }
+
+        Row("치명타", $"{CombatMomentum.CritChance:P0}  (×{CombatMomentum.CritMultiplier:0.##})");
 
         LevelSystem level = GameManager.instance != null ? GameManager.instance.levelSystem : null;
 
@@ -108,6 +115,14 @@ public class PlayerStatsPanel : MonoBehaviour
         AugmentManager augments = FindAnyObjectByType<AugmentManager>();
 
         if (augments != null) Row("보유 증강", $"{augments.Runners.Count}개");
+
+        if (CombatMomentum.BestStreak > 0) Row("최고 스트릭", $"x{CombatMomentum.BestStreak}");
+        if (CombatMomentum.PerfectDodges > 0) Row("저스트 회피", $"{CombatMomentum.PerfectDodges}회");
+        Row("필살기", KernelOverdrive.IsActive ? KernelOverdrive.ActiveStateLabel : $"{KernelOverdrive.Charge:P0}");
+        if (AugmentSynergy.ActiveCount > 0)
+            Row("시너지", string.Join(", ", AugmentSynergy.GetActiveNames()));
+        if (KernelPatches.ActiveCount > 0)
+            Row("커널 패치", string.Join(", ", KernelPatches.GetActiveNames()));
 
         return Done("");
     }

@@ -17,7 +17,7 @@ MonoBehaviour:
   rank: 0
   health: 12
   speed: 3.1
-  contactDamage: 3
+  contactDamage: 12
   scale: 1
   personalSpace: 0.5
   separationStrength: 1
@@ -26,9 +26,9 @@ MonoBehaviour:
   flipToFace: 1
   spawnMessage: 
   killMessages:
-  - 'Clear {name}'
+  - Clear {name}
   - 'thermal throttling: {name} defused.'
-  - 'fan speed nominal.'
+  - fan speed nominal.
   killLog: 1
   deathState: 
   deathDuration: 0
@@ -39,13 +39,13 @@ MonoBehaviour:
     scaleWithRange: 1
     sfx: {fileID: 0}
     sfxVolume: 1
+    sfxTier: 1
     attachToSource: 0
     motionParameter: 
     motionValue: 1
   deathClips:
-  - {fileID: 8300000, guid: 85c5222cc47040129b3e28edf25dfb3b, type: 3}
-  - {fileID: 8300000, guid: f529c26e8d9d423993a998542f710c62, type: 3}
-  - {fileID: 8300000, guid: ed601c5210fa478ea89af0c24c9620c8, type: 3}
+  - {fileID: 8300000, guid: 24178ac8a0fd24539b50d4d60efbeead, type: 3}
+  - {fileID: 8300000, guid: 8166b02a0edc24617b1dab44c9a79ca9, type: 3}
   deathVolume: 0.65
   deathTier: 1
   deathInterval: 0.06

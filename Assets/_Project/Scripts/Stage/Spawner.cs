@@ -122,10 +122,13 @@ public class Spawner : MonoBehaviour
     int[] pointOrder;
 
     int pointCursor;
+    float surroundAngle;
 
     void Awake()
     {
         Current = this;
+        maxAlive = Mathf.Max(maxAlive, 160);
+        recycleBatch = Mathf.Max(recycleBatch, 6);
 
         if (spawnPoints == null || spawnPoints.Length == 0) CollectPoints();
     }
@@ -166,6 +169,103 @@ public class Spawner : MonoBehaviour
     /// </summary>
     public bool WavesPaused { get; set; }
 
+    bool endlessActive;
+    float endlessTimer;
+    float endlessSpawnTimer;
+    float endlessEliteTimer;
+    int endlessWave = 1;
+    readonly List<EnemyData> endlessMinions = new();
+    readonly List<EnemyData> endlessElites = new();
+    GameObject endlessExpOrb;
+
+    public void StartEndless()
+    {
+        endlessMinions.Clear();
+        endlessElites.Clear();
+        endlessExpOrb = null;
+
+        if (stage != null)
+        {
+            for (int i = 0; i < stage.waves.Count; i++)
+            {
+                StageWave w = stage.waves[i];
+                if (w == null || !w.IsValid || w.enemy.stationary) continue;
+
+                if (endlessExpOrb == null && w.expOrb != null) endlessExpOrb = w.expOrb;
+
+                if (w.enemy.rank == EnemyData.Rank.Elite)
+                {
+                    if (!endlessElites.Contains(w.enemy)) endlessElites.Add(w.enemy);
+                }
+                else if (w.enemy.rank == EnemyData.Rank.Minion)
+                {
+                    if (!endlessMinions.Contains(w.enemy)) endlessMinions.Add(w.enemy);
+                }
+            }
+        }
+
+        endlessActive = endlessMinions.Count > 0 || endlessElites.Count > 0;
+        endlessTimer = 0f;
+        endlessSpawnTimer = 0.5f;
+        endlessEliteTimer = 14f;
+        endlessWave = 1;
+        RunDirector.SetEndlessWave(1);
+    }
+
+    void TickEndless(float dt)
+    {
+        endlessTimer += dt;
+        int targetWave = 1 + Mathf.FloorToInt(endlessTimer / 35f);
+        if (targetWave > endlessWave)
+        {
+            endlessWave = targetWave;
+            RunDirector.SetEndlessWave(endlessWave);
+            RunDirector.Current?.AddBits(35);
+            EventBannerHud.Show($"while(true) // LOOP #{endlessWave}",
+                                $"적 체력 ×{1f + 0.25f * endlessWave:0.0} · +35 BIT",
+                                new Color(1f, 0.34f, 0.68f), 2.8f);
+            SpawnEndlessGroup(endlessElites.Count > 0 ? endlessElites : endlessMinions, 2);
+        }
+
+        float hpScale = 1.3f + 0.25f * endlessWave;
+        float spdScale = Mathf.Min(1.65f, 1.05f + 0.04f * endlessWave);
+        float dmgScale = 1.0f + 0.12f * endlessWave;
+
+        endlessSpawnTimer -= dt;
+        if (endlessSpawnTimer <= 0f && endlessMinions.Count > 0)
+        {
+            endlessSpawnTimer = Mathf.Max(0.75f, 2.2f - endlessWave * 0.14f);
+            SpawnEndlessGroup(endlessMinions, Mathf.Min(6, 3 + endlessWave / 2), hpScale, spdScale, dmgScale);
+        }
+
+        endlessEliteTimer -= dt;
+        if (endlessEliteTimer <= 0f && endlessElites.Count > 0)
+        {
+            endlessEliteTimer = Mathf.Max(8f, 16f - endlessWave * 0.8f);
+            SpawnEndlessGroup(endlessElites, 1 + endlessWave / 3, hpScale, spdScale, dmgScale);
+        }
+    }
+
+    void SpawnEndlessGroup(List<EnemyData> pool, int count, float hpScale = 1.5f, float spdScale = 1.1f, float dmgScale = 1.1f)
+    {
+        if (pool == null || pool.Count == 0) return;
+        EnemyScale scale = EnemyScale.Of(hpScale, spdScale, dmgScale, 1f);
+
+        for (int i = 0; i < count; i++)
+        {
+            if (maxAlive > 0 && alive.Count >= maxAlive) return;
+
+            EnemyData data = pool[Random.Range(0, pool.Count)];
+            GameObject go = GameManager.instance.poolManager.Get(data.prefab, PoolType.Enemy);
+            if (go == null) continue;
+
+            go.transform.position = PickPoint();
+            Physics2D.SyncTransforms();
+            if (go.TryGetComponent(out Enemy enemy)) enemy.Init(data, scale, -1);
+            alive.Add(go.transform);
+        }
+    }
+
     void Update()
     {
         if (!RunDirector.IsPlaying) return;
@@ -178,6 +278,12 @@ public class Spawner : MonoBehaviour
 
         if (WavesPaused) return;
 
+        if (endlessActive)
+        {
+            TickEndless(dt);
+            return;
+        }
+
         for (int i = 0; i < stage.waves.Count; i++)
         {
             StageWave wave = stage.waves[i];
@@ -189,27 +295,85 @@ public class Spawner : MonoBehaviour
         }
     }
 
-    /// <summary>웨이브 하나의 시계를 굴린다. 때가 되면 한 무더기 내보낸다.</summary>
+    /// <summary>웨이브 하나의 시계를 굴린다. 때가 되면 사방에서 한 무더기 내보낸다.</summary>
     void Advance(StageWave wave, int index, float dt)
     {
         wave.Timer -= dt;
         if (wave.Timer > 0f) return;
 
-        // 간격이 0이면 한 프레임에 무한히 쏟아진다. StageData 가 경고하지만 여기서도 막는다
-        wave.Timer = Mathf.Max(0.05f, wave.interval);
+        bool stationary = wave.enemy.stationary;
+        // 일반 적은 간격을 20% 좁히고 물량을 45% 늘려 사방에서 몰려드는 긴장감을 만든다
+        wave.Timer = stationary ? Mathf.Max(0.05f, wave.interval) : Mathf.Max(0.16f, wave.interval * 0.80f);
 
         int count = Mathf.Max(1, wave.burst);
+        if (!stationary && wave.maxSpawns == 0)
+            count = Mathf.CeilToInt(count * 1.45f);
 
         // 상한이 있으면 넘겨서 내보내지 않는다
         if (wave.maxSpawns > 0) count = Mathf.Min(count, wave.maxSpawns - wave.Spawned);
         if (count <= 0) return;
 
-        // 무리 스폰이 켜졌으면 한 지점을 골라 그 주변에 흩뿌린다
-        Vector3? clusterOrigin = wave.clusterSpawn && wave.burst > 1 && !wave.enemy.stationary
-            ? PickPoint()
-            : (Vector3?)null;
+        if (stationary)
+        {
+            for (int i = 0; i < count; i++) Release(wave, index, null);
+            return;
+        }
 
-        for (int i = 0; i < count; i++) Release(wave, index, clusterOrigin);
+        float baseAngle = surroundAngle;
+        surroundAngle = (surroundAngle + 2.39996323f) % (Mathf.PI * 2f);
+
+        if (wave.clusterSpawn && count > 1)
+        {
+            // 무리 스폰도 한 방향이 아니라 2~4방향 대칭으로 동시에 몰려오게 분할한다
+            int groups = Mathf.Clamp(count / 3, 2, 4);
+            var origins = new Vector3[groups];
+            for (int g = 0; g < groups; g++)
+            {
+                float ang = baseAngle + (Mathf.PI * 2f / groups) * g + Random.Range(-0.18f, 0.18f);
+                origins[g] = PickSurroundRingPoint(ang);
+            }
+            for (int i = 0; i < count; i++)
+                Release(wave, index, origins[i % groups]);
+        }
+        else if (count > 1)
+        {
+            float step = Mathf.PI * 2f / count;
+            for (int i = 0; i < count; i++)
+            {
+                float ang = baseAngle + step * i + Random.Range(-0.22f, 0.22f);
+                ReleaseAt(wave, index, PickSurroundRingPoint(ang));
+            }
+        }
+        else
+        {
+            ReleaseAt(wave, index, PickSurroundRingPoint(baseAngle));
+        }
+    }
+
+    Vector3 PickSurroundRingPoint(float angleRad)
+    {
+        float dist = Random.Range(15.5f, 19.5f);
+        return transform.position + new Vector3(Mathf.Cos(angleRad), Mathf.Sin(angleRad), 0f) * dist;
+    }
+
+    void ReleaseAt(StageWave wave, int index, Vector3 worldPos)
+    {
+        if (maxAlive > 0 && !wave.enemy.stationary && alive.Count >= maxAlive)
+        {
+            if (capSkipped != null && index < capSkipped.Length) capSkipped[index]++;
+            return;
+        }
+
+        GameObject go = GameManager.instance.poolManager.Get(wave.enemy.prefab, PoolType.Enemy);
+        if (go == null) return;
+
+        go.transform.position = worldPos;
+        Physics2D.SyncTransforms();
+
+        if (go.TryGetComponent(out Enemy enemy)) enemy.Init(wave.enemy, wave.Scale, index);
+
+        alive.Add(go.transform);
+        wave.Spawned++;
     }
 
     void Release(StageWave wave, int index, Vector3? clusterOrigin = null)
@@ -370,6 +534,11 @@ public class Spawner : MonoBehaviour
     public void ReportKill(int waveIndex, Vector3 at)
     {
         if (stage == null) return;
+        if (endlessActive && waveIndex < 0 && endlessExpOrb != null)
+        {
+            DropOrbs(endlessExpOrb, 1, at);
+            return;
+        }
         if (waveIndex < 0 || waveIndex >= stage.waves.Count) return;
 
         StageWave wave = stage.waves[waveIndex];

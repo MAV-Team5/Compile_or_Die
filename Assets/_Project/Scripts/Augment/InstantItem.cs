@@ -42,7 +42,7 @@ public static class InstantItem
     /// </summary>
     static bool CollectExp(Player player, AugmentData data)
     {
-        ExpMove[] orbs = Object.FindObjectsByType<ExpMove>(FindObjectsSortMode.None);
+        ExpMove[] orbs = Object.FindObjectsByType<ExpMove>();
 
         if (orbs.Length == 0) return false;
 
@@ -64,6 +64,14 @@ public static class InstantItem
 
         Log($"{data.displayName}: collected {pulled} object(s)");
 
+        if (pulled > 0)
+        {
+            Color col = new(0.65f, 0.55f, 1f, 0.9f);
+            CombatVfx.SpawnRing(from, 0.4f, 6.0f, 0.32f, col, 55);
+            CombatVfx.ShowCallout(from + Vector2.up * 1.0f, $"GC: {pulled} EXP!", col, 5.2f, 0.85f);
+            CameraJuice.Shake(0.14f, 0.10f);
+        }
+
         return pulled > 0;
     }
 
@@ -71,10 +79,29 @@ public static class InstantItem
     {
         if (!player.TryGetComponent(out PlayerHealth health)) return false;
 
+        bool isOverheal = health.Max > 0f && health.Current >= health.Max * 0.95f;
         float amount = health.Max * data.instantValue;
         health.Heal(amount);
 
-        Log($"{data.displayName}: HP +{amount:0} ({data.instantValue:P0})");
+        Vector2 pos = player.transform.position;
+        if (isOverheal)
+        {
+            Color gold = new(1f, 0.85f, 0.30f, 0.95f);
+            KernelOverdrive.AddCharge(0.25f);
+            RunDirector.Current?.AddBits(25);
+            CombatVfx.SpawnRing(pos, 0.3f, 3.2f, 0.30f, gold, 55);
+            CombatVfx.ShowCallout(pos + Vector2.up * 1.1f, "OVERHEAL! +25% ULT +25 BIT", gold, 5.2f, 0.95f);
+            ScreenFeedbackOverlay.FlashAccent(gold, 0.28f, 0.22f);
+            Log($"{data.displayName}: OVERHEAL -> +25% ULT, +25 BIT");
+        }
+        else
+        {
+            Color good = new(0.45f, 1f, 0.62f, 0.95f);
+            CombatVfx.SpawnRing(pos, 0.3f, 2.8f, 0.28f, good, 55);
+            CombatVfx.ShowCallout(pos + Vector2.up * 1.0f, $"+{amount:0} HP!", good, 5.2f, 0.85f);
+            ScreenFeedbackOverlay.FlashAccent(good, 0.26f, 0.22f);
+            Log($"{data.displayName}: HP +{amount:0} ({data.instantValue:P0})");
+        }
 
         return true;
     }
@@ -82,6 +109,12 @@ public static class InstantItem
     static bool SpeedBoost(Player player, AugmentData data)
     {
         player.ApplySpeedBoost(1f + data.instantValue, data.instantDuration);
+
+        Color cyan = new(0.30f, 0.90f, 1f, 0.95f);
+        Vector2 pos = player.transform.position;
+        CombatVfx.SpawnRing(pos, 0.3f, 2.8f, 0.26f, cyan, 55);
+        CombatVfx.ShowCallout(pos + Vector2.up * 1.0f, "SPEED UP!", cyan, 5.2f, 0.85f);
+        CameraJuice.ZoomPunch(-0.18f, 0.16f);
 
         Log($"{data.displayName}: SPEED +{data.instantValue:P0} ({data.instantDuration:0}s)");
 

@@ -175,6 +175,9 @@ public class AugmentDraft
         CharacterData character = CharacterContext.Active;
         if (data.exclusiveTo != null && character != null && character != data.exclusiveTo) return false;
 
+        // 탐색 증강이 없어 고를 수조차 없는 연쇄 증강(Graph 등)으로 3택 슬롯을 낭비하지 않는다
+        if (AugmentAdvice.Locked(data, owned)) return false;
+
         // 이미 만렙이면 더 올릴 수 없다
         AugmentRunner mine = owned.Find(data);
         if (mine != null && mine.Instance.Level >= mine.Instance.MaxLevel) return false;

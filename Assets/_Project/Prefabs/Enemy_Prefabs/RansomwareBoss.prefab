@@ -124,8 +124,8 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 3, y: 3}
-    newSize: {x: 4.53125, y: 4.3984375}
+    oldSize: {x: 4.571429, y: 4.571429}
+    newSize: {x: 4.571429, y: 4.571429}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
@@ -277,6 +277,90 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d2dd6eee6397c549b0ca622642668fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RansomwareBoss
+  zoneWarn: 0.65
+  zoneRadius: 4
+  zoneRadiusPhase2: 4.8
+  zoneActive: 5
+  zoneSlow: 0.6
+  zoneSlowPhase2: 0.45
+  zoneDps: 18
+  zoneDpsPhase2: 22
+  nodeThrowTime: 0.8
+  nodeDistance: 26
+  nodeHealthRatio: 0.02
+  nodeHealthMin: 25
+  beamDuration: 5
+  beamSpin: 46
+  beamSpinPhase2: 65
+  beamWidth: 2.4
+  beamWidthPhase2: 3
+  beamDps: 36
+  beamDpsPhase2: 48
+  ransomTime: 5
+  keyDistance: {x: 9, y: 13}
+  keyPickupRadius: 1.3
+  groggyDamageMultiplier: 1.5
+  failDamage: {x: 20, y: 25}
+  failKnockback: 5
+  failShieldTime: 1.5
+  fanBullets: 18
+  fanSpread: 7
+  fanVolleys: 4
+  fanInterval: 0.2
+  barrageRingBullets: 22
+  bulletSpeed: 13.5
+  bulletDamage: 15
+  bulletScale: 1.4
+  dashWarn: 0.42
+  dashSpeed: 52
+  dashOvershoot: 6
+  dashMaxDistance: 24
+  dashDamage: 26
+  dashRingBullets: 28
+  cageWarn: 0.8
+  cageRadius: 12.5
+  cageRadiusPhase2: 10.5
+  cageDuration: 6
+  cageDurationPhase2: 7
+  cageWallDamage: 18
+  invertDuration: 3
+  cageRingInterval: 1.05
+  laserTrackTime: 1.4
+  laserTrackTimePhase2: 0.9
+  laserLockTime: 0.3
+  laserFireTime: 0.35
+  laserEmitterDistance: {x: 10, y: 15}
+  laserLength: 45
+  laserWidth: 1.6
+  laserDamage: 28
+  laserDamagePhase2: 22
+  laserGapPhase2: 0.15
+  encryptChannel: 1
+  encryptChannelPhase2: 0.6
+  fragments: 3
+  fragmentsPhase2: 4
+  fragmentTime: 12
+  fragmentTimePhase2: 10
+  fragmentDistance: {x: 5, y: 9}
+  fragmentPickupRadius: 1.2
+  fragmentEveryLocks: {x: 2, y: 3}
+  fragmentGroggyTime: 5
+  healInterval: {x: 14, y: 20}
+  healDistance: {x: 7, y: 12}
+  healLifetime: 12
+  healRatio: 0.2
+  healPickupRadius: 1.8
+  healScale: 2.2
+  healColor: {r: 0.55, g: 1, b: 0.75, a: 1}
+  healFrames:
+  - {fileID: 21300000, guid: b18b620c6b904f3b8fdc9aad289deee4, type: 3}
+  - {fileID: 21300000, guid: 533b6cb1225545029e61fb2a7c9db820, type: 3}
+  - {fileID: 21300000, guid: ab8012b8e0a842c3aaba92469e0bf83b, type: 3}
+  - {fileID: 21300000, guid: 183dc4b225224d80ab64a25551a6721f, type: 3}
+  patternDelay: {x: 0.45, y: 0.85}
+  phase2CooldownScale: 0.45
+  firstPatternDelay: 0.65
+  pauseWavesDuringFight: 1
   phase1Frames:
   - {fileID: 21300000, guid: 2c499baae3d64ed5ac28a7a37d8cd516, type: 3}
   - {fileID: 21300000, guid: 2b0e87fc20704fdb8cdb8fdd7137bdb9, type: 3}
@@ -300,14 +384,6 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 296c0abc92754cd6a4f58ca89146ee18, type: 3}
   - {fileID: 21300000, guid: c9be76e5e8864796b55d24e326b4d024, type: 3}
   - {fileID: 21300000, guid: 858b0db654d54475be69da7863b744c6, type: 3}
-  dollarFrames:
-  - {fileID: 21300000, guid: 8d2ca0989a4d46af8f5da0baa055071d, type: 3}
-  - {fileID: 21300000, guid: b691e580427746d0ac387687a799c7d4, type: 3}
-  - {fileID: 21300000, guid: 9015613383f143969b68a3766d2a953b, type: 3}
-  - {fileID: 21300000, guid: 80c57f623c0547c2bb1cf795700cafe1, type: 3}
-  lockFrames:
-  - {fileID: 21300000, guid: 307b5450b0c647c3ae1b7005c6f42a85, type: 3}
-  - {fileID: 21300000, guid: 6690ab076c564a3fa38060a90af922b5, type: 3}
   groggyFrames:
   - {fileID: 21300000, guid: 5ec1d8ec29354a1d9a0b61eb00c39ce1, type: 3}
   - {fileID: 21300000, guid: f37ba5c53b734970a1652bbf8e1b4b90, type: 3}
@@ -322,21 +398,53 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 0f6bd023646d40158bfbe888e9d964a2, type: 3}
   - {fileID: 21300000, guid: a8fc392fb6c14fc5b46d1724b2ccac37, type: 3}
   - {fileID: 21300000, guid: 77b27f7ed2644b52b02745d78d7c2add, type: 3}
-  healFrames:
-  - {fileID: 21300000, guid: b18b620c6b904f3b8fdc9aad289deee4, type: 3}
-  - {fileID: 21300000, guid: 533b6cb1225545029e61fb2a7c9db820, type: 3}
-  - {fileID: 21300000, guid: ab8012b8e0a842c3aaba92469e0bf83b, type: 3}
-  - {fileID: 21300000, guid: 183dc4b225224d80ab64a25551a6721f, type: 3}
+  frameRate: 6
+  transitionFrameRate: 8
+  dollarFrames:
+  - {fileID: 21300000, guid: 8d2ca0989a4d46af8f5da0baa055071d, type: 3}
+  - {fileID: 21300000, guid: b691e580427746d0ac387687a799c7d4, type: 3}
+  - {fileID: 21300000, guid: 9015613383f143969b68a3766d2a953b, type: 3}
+  - {fileID: 21300000, guid: 80c57f623c0547c2bb1cf795700cafe1, type: 3}
+  lockFrames:
+  - {fileID: 21300000, guid: 307b5450b0c647c3ae1b7005c6f42a85, type: 3}
+  - {fileID: 21300000, guid: 6690ab076c564a3fa38060a90af922b5, type: 3}
+  bulletFrameRate: 8
   phase2Sprite: {fileID: 21300000, guid: 4f80455348644b7195c409e0255f5403, type: 3}
-  dashClip: {fileID: 8300000, guid: 3625678851ad4a16930c43a6d6fb7a04, type: 3}
-  laserWarnClip: {fileID: 8300000, guid: d0b800138d184f4d85acf262c26f65fb, type: 3}
-  laserFireClip: {fileID: 8300000, guid: dc92327e373d4358b800e6a5e2a091cf, type: 3}
-  cageLockClip: {fileID: 8300000, guid: decaba336dfb404a975f8ab0ae12f406, type: 3}
-  shockwaveClip: {fileID: 8300000, guid: 3233520f293347c18926f483831b2305, type: 3}
-  shieldClip: {fileID: 8300000, guid: 22301bb0d86f494eb5aa9b4d403d1250, type: 3}
-  groggyClip: {fileID: 8300000, guid: 71f5d1973b094bed96fc078eaa060109, type: 3}
-  phase2GlitchClip: {fileID: 8300000, guid: df6dcff9bdb84aa4a7b5084399861e93, type: 3}
-  bulletClip: {fileID: 8300000, guid: 4351535c535a4a4e9985c08354dd647a, type: 3}
+  phase2Ratio: 0.5
+  phase2TargetSeconds: 45
+  phase2MinScale: 1
+  phase2MaxScale: 8
+  phase2FallbackScale: 3
+  phase2SizeScale: 1.2
+  shockwaveSpeed: 22
+  shockwaveRadius: 36
+  shockwaveDamage: 30
+  shockwaveKnockback: 4
+  deathGuardRatio: 0.08
+  safeZoneRadius: 3
+  safeZoneDistance: 26
+  safeZoneTime: 5.5
+  shockwaveInterval: {x: 35, y: 45}
+  warnColor: {r: 1, g: 0.45, b: 0.15, a: 0.6}
+  hitColor: {r: 1, g: 0.12, b: 0.15, a: 0.95}
+  warnColorPhase2: {r: 0.85, g: 0.35, b: 1, a: 0.6}
+  hitColorPhase2: {r: 0.75, g: 0.1, b: 1, a: 0.95}
+  nodeColor: {r: 1, g: 0.75, b: 0.2, a: 1}
+  keyColor: {r: 0.3, g: 1, b: 1, a: 1}
+  fragmentColor: {r: 0.35, g: 1, b: 0.55, a: 1}
+  bulletColor: {r: 1, g: 0.85, b: 0.25, a: 1}
+  pulseColor: {r: 1, g: 0.15, b: 0.2, a: 0.85}
+  shieldColor: {r: 0.3, g: 1, b: 0.45, a: 0.95}
+  groggyColor: {r: 1, g: 1, b: 0.6, a: 0.9}
+  dashClip: {fileID: 8300000, guid: 3e451063eba0948d385b1e16f91a9f6c, type: 3}
+  laserWarnClip: {fileID: 8300000, guid: 064a54080725e431ca58cbcd7dc815f7, type: 3}
+  laserFireClip: {fileID: 8300000, guid: 058452af2215e4f93b7191d624d293a0, type: 3}
+  cageLockClip: {fileID: 8300000, guid: ddf95bbded52e4ea5a9b9103df5ac454, type: 3}
+  shockwaveClip: {fileID: 8300000, guid: 41b3ca0ec5b874c1aa0b395e7493cfa7, type: 3}
+  shieldClip: {fileID: 8300000, guid: a777448cdd5404ab6942dfced391280c, type: 3}
+  groggyClip: {fileID: 8300000, guid: 2dd81317a5f5a4d61b683b127fe4acaf, type: 3}
+  phase2GlitchClip: {fileID: 8300000, guid: 4e399f08a567d4f92b192aa92d7a302f, type: 3}
+  bulletClip: {fileID: 8300000, guid: 20638d6bc6df34a7786234b0588418de, type: 3}
 --- !u!1 &5217529719427817378
 GameObject:
   m_ObjectHideFlags: 0

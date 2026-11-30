@@ -49,6 +49,11 @@ public class ChainEffect : EffectModule
         if (hit.Target == null) return;
         if (onlyAimedHit && !hit.IsAimed) return;
 
+        Vector2 fromPos = ctx.Owner != null ? (Vector2)ctx.Owner.position : hit.Point;
+        string augId = ctx.Instance?.Data?.id;
+        if (augId == "BASH") AugmentConceptJuice.OnBashChainHit(ctx, hit, fromPos);
+        else if (augId == "C_LAN") AugmentConceptJuice.OnCPointerHit(ctx, hit, fromPos);
+
         int limit = maxDepthOverride > 0 ? maxDepthOverride : ctx.Stat.depth;
         limit = Mathf.Min(limit, HardLimit);
 
@@ -77,6 +82,9 @@ public class ChainEffect : EffectModule
 
     void ApplyFinal(AugmentContext ctx, HitInfo hit)
     {
+        if (ctx.Instance?.Data?.id == "BASH")
+            AugmentConceptJuice.OnBashChainFinal(ctx, hit);
+
         for (int i = 0; i < finalEffects.Count; i++)
             finalEffects[i]?.Apply(ctx, hit);
     }

@@ -20,6 +20,8 @@ public class MenuManager : MonoBehaviour
 
     void Start()
     {
+        if (pausePanel == null && stagePanel != null) LobbyStatusOverlay.Attach(this);
+
         // 결과 화면에서 "업그레이드"로 들어온 경우. 로비를 거치지 않고 바로 상점을 연다
         if (LobbyIntent.Consume() == LobbyIntent.Screen.Upgrade) OnClickUpgradeMenu();
     }
@@ -87,6 +89,10 @@ public class MenuManager : MonoBehaviour
     {
         StageData stage = FindStage(stageId);
 
+        // MainB 씬의 기본 stage 2 버튼(stageId=101 또는 2)이 에셋 미연결이어도 Stage02Factory로 진입한다
+        if (stage == null && (stageId == 101 || stageId == 2))
+            stage = Stage02Factory.GetOrCreate(PrimaryStage);
+
         // 못 찾았는데 그냥 들어가면 엉뚱한 스테이지가 돌고 원인을 못 찾는다
         if (stage == null)
         {
@@ -97,6 +103,17 @@ public class MenuManager : MonoBehaviour
 
         StageContext.Choose(stage);
 
+        SceneManager.LoadScene(runScene);
+    }
+
+    /// <summary>기본 Stage 01 에셋을 반환한다.</summary>
+    public StageData PrimaryStage => FindStage(1);
+
+    /// <summary>런타임 생성 스테이지(예: Stage 02)로 바로 진입한다.</summary>
+    public void RunStage(StageData stage)
+    {
+        if (stage == null) return;
+        StageContext.Choose(stage);
         SceneManager.LoadScene(runScene);
     }
 
@@ -122,16 +139,19 @@ public class MenuManager : MonoBehaviour
         // 안 그러면 여기서 timeScale 을 1로 되돌려, 결과 화면 뒤에서 게임이 다시 돈다
         if (!CanPause()) return;
 
-        if(setPause == false)
+        bool isPaused = (pausePanel != null && pausePanel.gameObject.activeSelf)
+                     || (UIManager.Current != null && UIManager.Current.IsOpen(UIManager.Screen.Pause));
+
+        if (!isPaused)
         {
-            pausePanel.Open();
+            if (pausePanel != null) pausePanel.Open();
             setPause = true;
 
             if (UIManager.Current != null) UIManager.Current.Open(UIManager.Screen.Pause);
         }
         else
         {
-            pausePanel.Close();
+            if (pausePanel != null) pausePanel.Close();
             setPause = false;
 
             // 레벨업 카드가 아직 떠 있으면 UIManager 가 안 풀어준다.
@@ -168,6 +188,10 @@ public class MenuManager : MonoBehaviour
     /// </summary>
     public void OnClickStageExit()
     {
+        setPause = false;
+        if (pausePanel != null && pausePanel.gameObject.activeSelf) pausePanel.Close();
+        if (UIManager.Current != null) UIManager.Current.Close(UIManager.Screen.Pause);
+
         if (RunDirector.Current != null && RunDirector.IsPlaying)
         {
             RunDirector.Current.Abandon();

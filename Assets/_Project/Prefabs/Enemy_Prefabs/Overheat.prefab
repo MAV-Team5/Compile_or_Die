@@ -198,10 +198,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverheatBomb
   fuseRadius: 4.5
-  fuseDuration: 3
-  blastRadius: 4.2
-  blastDamage: 18
-  fuseChaseSpeedMultiplier: 1.15
+  fuseDuration: 2
+  blastRadius: 5.4
+  blastDamage: 36
+  fuseChaseSpeedMultiplier: 1.28
   fuseChaseSpeed: 9.2
   attachRadius: 0.9
   walkFrames:
@@ -216,13 +216,14 @@ MonoBehaviour:
     scaleWithRange: 1
     sfx: {fileID: 0}
     sfxVolume: 1
+    sfxTier: 1
     attachToSource: 0
     motionParameter: 
     motionValue: 1
   beepClips:
-  - {fileID: 8300000, guid: d0b800138d184f4d85acf262c26f65fb, type: 3}
-  - {fileID: 8300000, guid: 06966bf1b6f0455da725d63c0f0b5bd5, type: 3}
-  blastClip: {fileID: 8300000, guid: 71f5d1973b094bed96fc078eaa060109, type: 3}
+  - {fileID: 8300000, guid: 4b9ab627d959c4e899e3eab475ce8690, type: 3}
+  - {fileID: 8300000, guid: 26dd202b55b554e7a94dbd8446e23a21, type: 3}
+  blastClip: {fileID: 8300000, guid: c69dcf4d9d0674607b87c4447c17f3d7, type: 3}
 --- !u!1 &100001
 GameObject:
   m_ObjectHideFlags: 0

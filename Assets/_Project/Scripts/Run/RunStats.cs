@@ -115,6 +115,15 @@ public static class RunStats
     public static float ShareOf(Entry entry)
         => total > 0f ? entry.TotalDamage / total : 0f;
 
+    /// <summary>특정 증강의 실시간 누적 성적표를 조회한다.</summary>
+    public static bool TryGetEntry(AugmentInstance augment, out Entry entry)
+    {
+        entry = null;
+        if (augment == null) return false;
+        if (augment.StatsOwner != null) augment = augment.StatsOwner;
+        return byAugment.TryGetValue(augment, out entry);
+    }
+
     /// <summary>런 시작 시 비운다. RunLifecycle 이 부른다.</summary>
     public static void Reset()
     {

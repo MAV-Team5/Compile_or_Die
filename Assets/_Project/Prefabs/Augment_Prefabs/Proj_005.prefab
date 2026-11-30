@@ -13,7 +13,6 @@ GameObject:
   - component: {fileID: 9018550990975583840}
   - component: {fileID: 7899424384895977524}
   - component: {fileID: 4106603368214801592}
-  - component: {fileID: -1886544030877020737}
   m_Layer: 0
   m_Name: Proj_005
   m_TagString: Untagged
@@ -133,7 +132,7 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1.3984375, y: 1.25}
+    oldSize: {x: 1.4014598, y: 1.4014598}
     newSize: {x: 2, y: 2}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
@@ -180,20 +179,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1144b5420cf2f35439d963ffd40a6c89, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AugmentProjectile
---- !u!111 &-1886544030877020737
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6824073935605403827}
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Animation: {fileID: 7400000, guid: 3f203d85ba066cc47b6f1d448e78b6e1, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: 3f203d85ba066cc47b6f1d448e78b6e1, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 1
-  m_AnimatePhysics: 1
-  m_UpdateMode: 0
-  m_CullingType: 0

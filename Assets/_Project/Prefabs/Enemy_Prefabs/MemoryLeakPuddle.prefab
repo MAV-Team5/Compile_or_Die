@@ -143,7 +143,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MemoryLeakPuddle
   duration: 4.5
   fadeDuration: 0.5
-  damagePerTick: 1.5
+  damagePerTick: 5
   tickInterval: 0.5
   slowMultiplier: 0.65
   slowRefreshDuration: 0.25
