@@ -352,8 +352,15 @@ public class Spawner : MonoBehaviour
 
     Vector3 PickSurroundRingPoint(float angleRad)
     {
-        float dist = Random.Range(15.5f, 19.5f);
-        return transform.position + new Vector3(Mathf.Cos(angleRad), Mathf.Sin(angleRad), 0f) * dist;
+        Camera cam = Camera.main;
+        float halfH = (cam != null && cam.orthographic) ? cam.orthographicSize : 14.4f;
+        float halfW = halfH * (cam != null ? cam.aspect : (16f / 9f));
+        float margin = Random.Range(2.8f, 6.2f);
+        Vector2 dir = new(Mathf.Cos(angleRad), Mathf.Sin(angleRad));
+        float tx = Mathf.Abs(dir.x) > 0.0001f ? (halfW + margin) / Mathf.Abs(dir.x) : float.PositiveInfinity;
+        float ty = Mathf.Abs(dir.y) > 0.0001f ? (halfH + margin) / Mathf.Abs(dir.y) : float.PositiveInfinity;
+        float dist = Mathf.Min(tx, ty);
+        return transform.position + (Vector3)(dir * dist);
     }
 
     void ReleaseAt(StageWave wave, int index, Vector3 worldPos)
@@ -453,7 +460,7 @@ public class Spawner : MonoBehaviour
     /// 그 웨이브 번호로 새겨 두므로 잡으면 그 웨이브의 경험치가 떨어진다.
     /// </summary>
     /// <returns>실제로 내보낸 수.</returns>
-    public int SpawnSwarm(Vector2 center, float radius, int count)
+    public int SpawnSwarm(Vector2 center, float radius, int count, List<Enemy> outSpawned = null)
     {
         if (stage == null || count <= 0 || GameManager.instance == null) return 0;
 
@@ -481,7 +488,11 @@ public class Spawner : MonoBehaviour
             go.transform.position = center + Random.insideUnitCircle * radius;
             Physics2D.SyncTransforms();
 
-            if (go.TryGetComponent(out Enemy enemy)) enemy.Init(wave.enemy, wave.Scale, index);
+            if (go.TryGetComponent(out Enemy enemy))
+            {
+                enemy.Init(wave.enemy, wave.Scale, index);
+                outSpawned?.Add(enemy);
+            }
 
             alive.Add(go.transform);
             made++;
@@ -598,7 +609,8 @@ public class Spawner : MonoBehaviour
         Vector3 center = transform.position;
         float now = RunDirector.RunTime;
         Camera cam = Camera.main;
-        float limit = recycleDistance * recycleDistance;
+        float effectiveDist = Mathf.Max(recycleDistance, (cam != null && cam.orthographic ? cam.orthographicSize * cam.aspect : 29f) + 14f);
+        float limit = effectiveDist * effectiveDist;
 
         int budget = recycleBatch > 0 ? recycleBatch : alive.Count;
         int moved = 0;
@@ -676,12 +688,20 @@ public class Spawner : MonoBehaviour
     Vector3 PickNearPoint()
     {
         Vector2 dir = Random.insideUnitCircle;
-
         if (dir.sqrMagnitude < 0.0001f) dir = Vector2.right;
+        dir.Normalize();
 
-        float distance = Random.Range(stationaryMinDistance, stationaryMaxDistance);
+        Camera cam = Camera.main;
+        float halfH = (cam != null && cam.orthographic) ? cam.orthographicSize : 14.4f;
+        float halfW = halfH * (cam != null ? cam.aspect : (16f / 9f));
+        float tx = Mathf.Abs(dir.x) > 0.0001f ? (halfW + 3.5f) / Mathf.Abs(dir.x) : float.PositiveInfinity;
+        float ty = Mathf.Abs(dir.y) > 0.0001f ? (halfH + 3.5f) / Mathf.Abs(dir.y) : float.PositiveInfinity;
+        float edgeDist = Mathf.Min(tx, ty);
 
-        return transform.position + (Vector3)(dir.normalized * distance);
+        float distance = Mathf.Max(Random.Range(stationaryMinDistance, stationaryMaxDistance),
+                                   edgeDist + Random.Range(1.5f, 6.5f));
+
+        return transform.position + (Vector3)(dir * distance);
     }
 
     /// <summary>
@@ -694,20 +714,7 @@ public class Spawner : MonoBehaviour
     /// </summary>
     Vector3 PickPoint()
     {
-        if (spawnPoints == null || spawnPoints.Length == 0) return transform.position;
-
-        // 지점 수가 바뀌었거나 한 바퀴를 다 돌았으면 새로 섞는다
-        if (pointOrder == null || pointOrder.Length != spawnPoints.Length ||
-            pointCursor >= pointOrder.Length)
-            ShufflePoints();
-
-        Transform point = spawnPoints[pointOrder[pointCursor++]];
-
-        // 비어 있는 칸은 건너뛰고 다음 것을 쓴다. 한 바퀴 안에서만 재시도한다
-        if (point == null)
-            return pointCursor < pointOrder.Length ? PickPoint() : transform.position;
-
-        return point.position;
+        return PickSurroundRingPoint(Random.Range(0f, Mathf.PI * 2f));
     }
 
     /// <summary>순번을 새로 섞는다(피셔-예이츠).</summary>

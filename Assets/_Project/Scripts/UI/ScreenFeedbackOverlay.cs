@@ -18,6 +18,11 @@ public class ScreenFeedbackOverlay : MonoBehaviour
     float accentAlpha;
     float accentFadeRate = 2f;
 
+    Color zoneColor;
+    float zoneTargetAlpha;
+    float zoneCurrentAlpha;
+    float zoneHoldTimer;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics()
     {
@@ -66,6 +71,15 @@ public class ScreenFeedbackOverlay : MonoBehaviour
         current.accentFadeRate = duration > 0f ? alpha / duration : 4f;
     }
 
+    /// <summary>집중 영역(SYNC / 피의 제단 / 저주 상자) 진입 중 화면 가장자리 분위기 색조를 유지한다.</summary>
+    public static void SetZoneAtmosphere(Color color, float alpha)
+    {
+        if (current == null) return;
+        current.zoneColor = color;
+        current.zoneTargetAlpha = Mathf.Clamp(alpha, 0f, 0.45f);
+        current.zoneHoldTimer = 0.16f;
+    }
+
     void OnDestroy()
     {
         if (current == this) current = null;
@@ -82,6 +96,13 @@ public class ScreenFeedbackOverlay : MonoBehaviour
 
         if (accentAlpha > 0f)
             accentAlpha = Mathf.Max(0f, accentAlpha - dt * accentFadeRate);
+
+        if (zoneHoldTimer > 0f)
+            zoneHoldTimer = Mathf.Max(0f, zoneHoldTimer - dt);
+        else
+            zoneTargetAlpha = 0f;
+
+        zoneCurrentAlpha = Mathf.MoveTowards(zoneCurrentAlpha, zoneTargetAlpha, dt * 3.5f);
 
         float lowHpAlpha = 0f;
         if (playerHealth != null && !playerHealth.IsDead && playerHealth.Max > 0f)
@@ -103,6 +124,10 @@ public class ScreenFeedbackOverlay : MonoBehaviour
         else if (redAlpha > 0.01f)
         {
             overlay.color = new Color(1f, 0.14f, 0.16f, redAlpha);
+        }
+        else if (zoneCurrentAlpha > 0.01f)
+        {
+            overlay.color = new Color(zoneColor.r, zoneColor.g, zoneColor.b, zoneCurrentAlpha);
         }
         else
         {

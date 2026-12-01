@@ -14,22 +14,26 @@ public class EndlessChoiceUI : MonoBehaviour
 
     public static EndlessChoiceUI Show(float elapsed, int kills, System.Action onExit, System.Action onEndless)
     {
-        Canvas canvas = FindAnyObjectByType<Canvas>();
-        if (canvas == null)
-        {
-            onExit?.Invoke();
-            return null;
-        }
+        var canvasGo = new GameObject("EndlessChoiceCanvas");
+        Canvas modalCanvas = canvasGo.AddComponent<Canvas>();
+        modalCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        modalCanvas.sortingOrder = 540;
+
+        var scaler = canvasGo.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        canvasGo.AddComponent<GraphicRaycaster>();
 
         UiTheme theme = UiTheme.Current;
         TMP_FontAsset font = theme.mono;
 
-        Image dim = UiFactory.CreateImage("EndlessChoiceModal", canvas.transform, UiTheme.Fade(TerminalUi.BgDeep, 0.90f));
+        Image dim = UiFactory.CreateImage("EndlessChoiceModal", canvasGo.transform, UiTheme.Fade(TerminalUi.BgDeep, 0.90f));
         dim.raycastTarget = true;
         UiFactory.Stretch(dim.rectTransform, Vector2.zero, Vector2.one);
-        dim.transform.SetAsLastSibling();
 
-        EndlessChoiceUI ui = dim.gameObject.AddComponent<EndlessChoiceUI>();
+        EndlessChoiceUI ui = canvasGo.AddComponent<EndlessChoiceUI>();
         ui.onExit = onExit;
         ui.onEndless = onEndless;
         TimeControl.Hold(ui);

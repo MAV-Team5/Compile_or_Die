@@ -53,12 +53,12 @@ public class Reposition : MonoBehaviour
                 {
                     float distance = Vector3.Distance(transform.position, playerPos);
 
-                    if (distance > 50f)
+                    if (distance > 64f)
                     {
                         Vector3 dir = (transform.position - playerPos).normalized;
 
                         transform.position =
-                            playerPos + dir * 40f;
+                            playerPos + dir * 46f;
                     }
                 }
                 break;

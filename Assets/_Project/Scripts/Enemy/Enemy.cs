@@ -93,6 +93,21 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
             return;
         }
 
+        // 기존 아이템 상자(DATA_BOX 등 고정 오브젝트)도 대시로 통과하면 즉시 깨진다
+        if (IsStationary && !Invulnerable)
+        {
+            Player p = GameManager.instance != null ? GameManager.instance.player : null;
+            if (p != null && p.IsDashing &&
+                ((Vector2)p.transform.position - (Vector2)transform.position).sqrMagnitude <= 2.4f * 2.4f)
+            {
+                TimeControl.PulseHitStop(0.03f);
+                CombatVfx.SpawnRing(transform.position, 0.3f, 2.8f, 0.25f, new Color(0.35f, 0.95f, 1f, 0.95f), 58);
+                CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 0.8f, "DASH BREAK!", new Color(0.35f, 0.95f, 1f), 5.0f, 0.75f);
+                TakeDamage(Mathf.Max(999f, maxHealth + 10f));
+                return;
+            }
+        }
+
         // 잠긴 동안은 제자리다. 넉백과 달리 시간이 아니라 상태가 풀려야 끝난다
         if (movementLocked)
         {
@@ -383,7 +398,7 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
         speed = data.speed * scale.Speed * diffSpd;
         maxHealth = data.health * scale.Health * diffHp * adaptiveHp;
         health = maxHealth;
-        contactDamage = data.contactDamage * scale.Damage * diffDmg * 0.78f;
+        contactDamage = data.contactDamage * scale.Damage * diffDmg * 0.55f;
 
         spaceRadius = data.personalSpace * data.scale * scale.Size;
         separationStrength = data.separationStrength;
@@ -586,7 +601,7 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
 
         for (int i = 0; i < source.dropCount; i++)
         {
-            GameObject prefab = source.PickDrop();
+            GameObject prefab = PickSmartDrop();
             if (prefab == null) continue;
 
             // 여러 개면 겹쳐서 몇 개인지 안 읽힌다. 조금씩 흩어 놓는다
@@ -596,6 +611,54 @@ public class Enemy : MonoBehaviour, IDamageReceiver, IDisplaceable
             PooledSpawner.Spawn(prefab, at, PoolType.Item);
         }
     }
+    GameObject PickSmartDrop()
+    {
+        if (IsStationary && source.dropTable != null && source.dropTable.Length > 1)
+        {
+            Player p = GameManager.instance != null ? GameManager.instance.player : null;
+            if (p != null && p.TryGetComponent(out PlayerHealth ph) && ph.Max > 0f)
+            {
+                float hpRatio = ph.Current / ph.Max;
+                float healBias = hpRatio <= 0.40f ? 0.90f : (hpRatio <= 0.65f ? 0.75f : 0f);
+                if (healBias > 0f && Random.value < healBias)
+                {
+                    GameObject beef = FindDropByKeyword("BEEF");
+                    if (beef != null) return beef;
+                }
+            }
+
+            ExpMove[] orbs = Object.FindObjectsByType<ExpMove>();
+            int uncollected = 0;
+            for (int i = 0; i < orbs.Length; i++)
+                if (orbs[i] != null && orbs[i].gameObject.activeInHierarchy && !orbs[i].forcedMagnet)
+                    uncollected++;
+
+            if (uncollected >= 28)
+            {
+                float magBias = uncollected >= 50 ? 0.90f : 0.75f;
+                if (Random.value < magBias)
+                {
+                    GameObject gc = FindDropByKeyword("GC");
+                    if (gc != null) return gc;
+                }
+            }
+        }
+
+        return source.PickDrop();
+    }
+
+    GameObject FindDropByKeyword(string keyword)
+    {
+        if (source == null || source.dropTable == null) return null;
+        for (int i = 0; i < source.dropTable.Length; i++)
+        {
+            GameObject pf = source.dropTable[i].prefab;
+            if (pf != null && pf.name.IndexOf(keyword, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                return pf;
+        }
+        return null;
+    }
+
     public float GetContectDamage()
     {
         return  contactDamage;

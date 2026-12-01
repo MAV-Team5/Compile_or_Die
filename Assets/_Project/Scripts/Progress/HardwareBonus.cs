@@ -174,11 +174,9 @@ public class HardwareBonus : MonoBehaviour
     /// </summary>
     void ApplyView()
     {
+        const float BaseViewScale = 1.20f;
         float bonus = BonusOf(HardwareKind.Monitor);
-
-        if (Mathf.Approximately(bonus, 0f)) return;
-
-        float scale = 1f + bonus;
+        float scale = BaseViewScale * (1f + bonus);
 
         Camera camera = Camera.main;
 

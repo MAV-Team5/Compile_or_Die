@@ -23,15 +23,26 @@ public class FieldEventDirector : MonoBehaviour
     static Sprite cursedChestSprite;
     static Sprite bloodShrineSprite;
     static Sprite cachePinataSprite;
+    static Sprite beamSprite;
+    static Sprite reticleSprite;
+    static Sprite solidSprite;
+    static Sprite dashedBarrierSprite;
+    static GameObject cachedHealthPrefab;
+    static GameObject cachedMagnetPrefab;
 
     public static FieldEventDirector Current => current;
     public static int EventsCompleted { get; private set; }
 
     float nextEventAt = FirstEventAt;
     float nextTacticalAt = 12f;
+    float nextAdaptiveCheckAt = 8f;
+    float nextHealthCrateAt = 10f;
+    float nextMagnetDropAt = 14f;
     int eventIndex;
     int tacticalIndex;
     int activeTacticalCount;
+    int activeHealthCrates;
+    int activeMagnetDrops;
     bool hasActiveEvent;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -47,6 +58,12 @@ public class FieldEventDirector : MonoBehaviour
         cursedChestSprite = null;
         bloodShrineSprite = null;
         cachePinataSprite = null;
+        beamSprite = null;
+        reticleSprite = null;
+        solidSprite = null;
+        dashedBarrierSprite = null;
+        cachedHealthPrefab = null;
+        cachedMagnetPrefab = null;
         ResetStatics();
     }
 
@@ -83,9 +100,88 @@ public class FieldEventDirector : MonoBehaviour
             SpawnTacticalNode();
         }
 
+        if (RunDirector.RunTime >= nextAdaptiveCheckAt)
+        {
+            nextAdaptiveCheckAt = RunDirector.RunTime + 2.5f;
+            TickAdaptiveSupply();
+        }
+
         if (hasActiveEvent || RunDirector.RunTime < nextEventAt) return;
 
         LaunchNextEvent();
+    }
+
+    void TickAdaptiveSupply()
+    {
+        Player player = GameManager.instance != null ? GameManager.instance.player : null;
+        if (player == null) return;
+
+        // 1) 플레이어 체력이 줄어들면 주변에 체력 상자(HealthCrate) 스폰 빈도 증가
+        if (player.TryGetComponent(out PlayerHealth ph) && !ph.IsDead && ph.Max > 0f)
+        {
+            float hpRatio = ph.Current / ph.Max;
+            if (hpRatio <= 0.60f && RunDirector.RunTime >= nextHealthCrateAt && activeHealthCrates < 2)
+            {
+                nextHealthCrateAt = RunDirector.RunTime + (hpRatio <= 0.32f ? 10f : 16f);
+                SpawnAdaptiveHealthCrate(player);
+            }
+        }
+
+        // 2) 필드에 미회수 경험치가 많이 쌓이면 경험치 자석(GC) 아이템 스폰
+        if (RunDirector.RunTime >= nextMagnetDropAt && activeMagnetDrops < 1)
+        {
+            ExpMove[] orbs = Object.FindObjectsByType<ExpMove>();
+            int uncollected = 0;
+            for (int i = 0; i < orbs.Length; i++)
+                if (orbs[i] != null && orbs[i].gameObject.activeInHierarchy && !orbs[i].forcedMagnet)
+                    uncollected++;
+
+            if (uncollected >= 28)
+            {
+                nextMagnetDropAt = RunDirector.RunTime + (uncollected >= 55 ? 13f : 21f);
+                SpawnAdaptiveMagnetDrop(player);
+            }
+        }
+    }
+
+    void SpawnAdaptiveHealthCrate(Player player)
+    {
+        Vector2 dir = Random.insideUnitCircle.normalized;
+        if (dir.sqrMagnitude < 0.0001f) dir = Vector2.right;
+        Vector2 pos = (Vector2)player.transform.position + dir * Random.Range(7.5f, 11.5f);
+
+        activeHealthCrates++;
+        var go = new GameObject("AdaptiveSupply_HealthCrate");
+        go.transform.position = pos;
+        go.AddComponent<HealthCrateNode>().Begin(player, () => activeHealthCrates = Mathf.Max(0, activeHealthCrates - 1));
+    }
+
+    void SpawnAdaptiveMagnetDrop(Player player)
+    {
+        Vector2 dir = Random.insideUnitCircle.normalized;
+        if (dir.sqrMagnitude < 0.0001f) dir = Vector2.right;
+        Vector2 pos = (Vector2)player.transform.position + dir * Random.Range(7.0f, 11.0f);
+
+        activeMagnetDrops++;
+        GameObject gcPrefab = FindStageDropPrefab("GC", ref cachedMagnetPrefab);
+        Color violet = new(0.65f, 0.55f, 1f, 0.98f);
+
+        if (gcPrefab != null)
+        {
+            GameObject spawned = PooledSpawner.Spawn(gcPrefab, pos, PoolType.Item);
+            if (spawned != null)
+            {
+                var tracker = spawned.GetComponent<AdaptiveMagnetWatcher>() ?? spawned.AddComponent<AdaptiveMagnetWatcher>();
+                tracker.Init(violet, () => activeMagnetDrops = Mathf.Max(0, activeMagnetDrops - 1));
+                CombatVfx.SpawnRing(pos, 0.4f, 4.5f, 0.35f, violet, 58);
+                CombatVfx.ShowCallout(pos + Vector2.up * 0.9f, "EXP MAGNET (GC)!", violet, 5.2f, 0.95f);
+                return;
+            }
+        }
+
+        var go = new GameObject("AdaptiveSupply_Magnet");
+        go.transform.position = pos;
+        go.AddComponent<FieldMagnetPickup>().Begin(player, violet, () => activeMagnetDrops = Mathf.Max(0, activeMagnetDrops - 1));
     }
 
     void SpawnTacticalNode()
@@ -202,6 +298,7 @@ public class FieldEventDirector : MonoBehaviour
         SpriteRenderer innerFill;
         TextMeshPro label;
         OffscreenTarget marker;
+        FocusSanctuaryField sanctuary;
 
         float progress;
         float lifeRemain = ExpireSeconds;
@@ -214,31 +311,20 @@ public class FieldEventDirector : MonoBehaviour
             onFinished = finishedCb;
             onCompleted = completedCb;
 
-            Color cyan = new(0.28f, 0.92f, 1f, 0.9f);
+            Color cyan = new(0.28f, 0.92f, 1f, 0.95f);
 
             outerRing = CreateSpriteChild("OuterRing", GetSyncBracketSprite(), Radius * 2f, Color.white, 4);
             innerFill = CreateSpriteChild("InnerFill", GetDiscSprite(), 0.01f, new Color(0.28f, 0.92f, 1f, 0.25f), 3);
 
-            var labelGo = new GameObject("Label");
-            labelGo.transform.SetParent(transform, false);
-            labelGo.transform.localPosition = new Vector3(0f, Radius + 0.75f, 0f);
-            label = labelGo.AddComponent<TextMeshPro>();
-            if (UiTheme.Current != null && UiTheme.Current.mono != null) label.font = UiTheme.Current.mono;
-            label.fontSize = 4.6f;
-            label.fontStyle = FontStyles.Bold;
-            label.alignment = TextAlignmentOptions.Center;
-            label.color = cyan;
-            label.text = "SYNC NODE  0%";
-            label.rectTransform.sizeDelta = new Vector2(10f, 1.5f);
-            if (label.TryGetComponent(out MeshRenderer mr))
-            {
-                mr.sortingLayerName = "Effect";
-                mr.sortingOrder = 70;
-            }
+            sanctuary = gameObject.AddComponent<FocusSanctuaryField>();
+            sanctuary.Init(Radius + 0.8f, cyan, 0.24f, activeImmediately: false);
+
+            AttachEventBeacon(gameObject, cyan, 1.8f, 20f, 5.8f);
+            label = CreateHighContrastLabel(transform, new Vector3(0f, Radius + 1.15f, 0f), cyan, "SYNC NODE  0%", 4.8f, 9.2f, 1.8f);
 
             marker = gameObject.AddComponent<OffscreenTarget>();
             marker.tint = cyan;
-            marker.showWithin = 60f;
+            marker.showWithin = 80f;
             marker.showDistance = true;
         }
 
@@ -274,6 +360,8 @@ public class FieldEventDirector : MonoBehaviour
 
             bool inside = player != null &&
                           ((Vector2)player.transform.position - (Vector2)transform.position).sqrMagnitude <= Radius * Radius;
+
+            if (sanctuary != null) sanctuary.SetEngagement(inside);
 
             if (inside)
             {
@@ -341,11 +429,9 @@ public class FieldEventDirector : MonoBehaviour
                     PooledSpawner.Despawn(semi[i].gameObject);
 
             if (player != null)
-            {
-                if (player.TryGetComponent(out PlayerHealth ph))
-                    ph.Heal(ph.Max * 0.15f);
                 player.GetExp(12);
-            }
+
+            SpawnHealthDrop(center);
 
             RunDirector.Current?.AddRerolls(1);
             RunDirector.Current?.AddBits(40);
@@ -426,6 +512,8 @@ public class FieldEventDirector : MonoBehaviour
         GameObject ringGo;
         GameObject labelGo;
         OffscreenTarget marker;
+        TargetFocusTracker focusTracker;
+        EventBeaconVisual beacon;
         TextMeshPro label;
 
         float remain = TimeLimit;
@@ -478,8 +566,15 @@ public class FieldEventDirector : MonoBehaviour
 
             marker = gameObject.AddComponent<OffscreenTarget>();
             marker.tint = gold;
-            marker.showWithin = 60f;
+            marker.showWithin = 80f;
             marker.showDistance = true;
+
+            Player targetP = GameManager.instance != null ? GameManager.instance.player : null;
+            focusTracker = gameObject.AddComponent<TargetFocusTracker>();
+            focusTracker.Init(targetP, gold, "BOUNTY", () => enemy != null ? enemy.HealthRatio : 0f);
+
+            beacon = gameObject.AddComponent<EventBeaconVisual>();
+            beacon.Init(gold, 1.5f, 16f, 0f);
         }
 
         void Update()
@@ -537,10 +632,14 @@ public class FieldEventDirector : MonoBehaviour
             if (ringGo != null) Destroy(ringGo);
             if (labelGo != null) Destroy(labelGo);
             if (marker != null) Destroy(marker);
+            if (focusTracker != null) Destroy(focusTracker);
+            if (beacon != null) Destroy(beacon);
 
             ringGo = null;
             labelGo = null;
             marker = null;
+            focusTracker = null;
+            beacon = null;
 
             onFinished?.Invoke();
             onFinished = null;
@@ -792,22 +891,8 @@ public class FieldEventDirector : MonoBehaviour
             coreSr.sortingOrder = 5;
             coreSr.color = Color.white;
 
-            var lblGo = new GameObject("Label");
-            lblGo.transform.SetParent(transform, false);
-            lblGo.transform.localPosition = new Vector3(0f, 1.85f, 0f);
-            var tmp = lblGo.AddComponent<TextMeshPro>();
-            if (UiTheme.Current != null && UiTheme.Current.mono != null) tmp.font = UiTheme.Current.mono;
-            tmp.fontSize = 3.8f;
-            tmp.fontStyle = FontStyles.Bold;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = orange;
-            tmp.text = "CORE DUMP\n[HIT / DASH]";
-            tmp.rectTransform.sizeDelta = new Vector2(8f, 2f);
-            if (tmp.TryGetComponent(out MeshRenderer mr))
-            {
-                mr.sortingLayerName = "Effect";
-                mr.sortingOrder = 68;
-            }
+            AttachEventBeacon(gameObject, orange, 1.3f, 14f, 4.2f);
+            CreateHighContrastLabel(transform, new Vector3(0f, 2.05f, 0f), orange, "CORE DUMP\n[HIT / DASH]", 4.2f, 8.2f, 2.1f);
         }
 
         public void TakeDamage(float amount)
@@ -944,22 +1029,8 @@ public class FieldEventDirector : MonoBehaviour
             coreSr.sortingOrder = 4;
             coreSr.color = Color.white;
 
-            var lblGo = new GameObject("Label");
-            lblGo.transform.SetParent(transform, false);
-            lblGo.transform.localPosition = new Vector3(0f, TriggerRadius + 0.55f, 0f);
-            var tmp = lblGo.AddComponent<TextMeshPro>();
-            if (UiTheme.Current != null && UiTheme.Current.mono != null) tmp.font = UiTheme.Current.mono;
-            tmp.fontSize = 3.8f;
-            tmp.fontStyle = FontStyles.Bold;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = cyan;
-            tmp.text = "COOLING PAD";
-            tmp.rectTransform.sizeDelta = new Vector2(8f, 1.5f);
-            if (tmp.TryGetComponent(out MeshRenderer mr))
-            {
-                mr.sortingLayerName = "Effect";
-                mr.sortingOrder = 68;
-            }
+            AttachEventBeacon(gameObject, cyan, 1.2f, 13f, 4.0f);
+            CreateHighContrastLabel(transform, new Vector3(0f, TriggerRadius + 0.75f, 0f), cyan, "COOLING PAD", 4.2f, 7.6f, 1.5f);
         }
 
         void Update()
@@ -1031,7 +1102,570 @@ public class FieldEventDirector : MonoBehaviour
         }
     }
 
-    // ── 5) 픽셀 스프라이트 (버섯 / 저주 상자 / 피의 제단 / 캐시 피냐타) ──
+        // ── 4.5) 공통 시인성 비콘 / 체력 드랍 / 집중 영역 / 표적 포커스 ──
+
+        static Sprite GetSolidSprite()
+        {
+            if (solidSprite != null) return solidSprite;
+            var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            for (int y = 0; y < 4; y++)
+                for (int x = 0; x < 4; x++)
+                    tex.SetPixel(x, y, Color.white);
+            tex.Apply();
+            solidSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
+            return solidSprite;
+        }
+
+        static Sprite GetBeamSprite()
+        {
+            if (beamSprite != null) return beamSprite;
+            const int w = 16, h = 64;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            float halfW = (w - 1) * 0.5f;
+            for (int y = 0; y < h; y++)
+            {
+                float vy = y / (float)(h - 1);
+                float vFade = Mathf.Pow(1f - vy, 1.35f) * Mathf.Clamp01(vy * 8f);
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = Mathf.Abs(x - halfW) / halfW;
+                    float hFade = Mathf.Pow(1f - dx, 1.6f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, vFade * hFade));
+                }
+            }
+            tex.Apply();
+            beamSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0f), 16);
+            return beamSprite;
+        }
+
+        static Sprite GetReticleSprite()
+        {
+            if (reticleSprite != null) return reticleSprite;
+            const int s = 32;
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            Color clear = new(0f, 0f, 0f, 0f);
+            for (int y = 0; y < s; y++)
+                for (int x = 0; x < s; x++)
+                    tex.SetPixel(x, y, clear);
+
+            void Plot(int x, int y)
+            {
+                if (x >= 0 && x < s && y >= 0 && y < s) tex.SetPixel(x, y, Color.white);
+            }
+
+            // 4각 코너 브라켓 [ ]
+            for (int i = 0; i < 8; i++)
+            {
+                for (int t = 0; t < 2; t++)
+                {
+                    Plot(2 + i, 2 + t); Plot(2 + t, 2 + i);
+                    Plot(s - 3 - i, 2 + t); Plot(s - 3 - t, 2 + i);
+                    Plot(2 + i, s - 3 - t); Plot(2 + t, s - 3 - i);
+                    Plot(s - 3 - i, s - 3 - t); Plot(s - 3 - t, s - 3 - i);
+                }
+            }
+
+            // 4방향 조준 눈금
+            for (int i = 0; i < 4; i++)
+            {
+                Plot(s / 2, i); Plot(s / 2 - 1, i);
+                Plot(s / 2, s - 1 - i); Plot(s / 2 - 1, s - 1 - i);
+                Plot(i, s / 2); Plot(i, s / 2 - 1);
+                Plot(s - 1 - i, s / 2); Plot(s - 1 - i, s / 2 - 1);
+            }
+
+            tex.Apply();
+            reticleSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), s);
+            return reticleSprite;
+        }
+
+        static Sprite GetDashedBarrierSprite()
+        {
+            if (dashedBarrierSprite != null) return dashedBarrierSprite;
+            const int s = 48;
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            float c = (s - 1) * 0.5f;
+            Color clear = new(0f, 0f, 0f, 0f);
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    float dx = x - c, dy = y - c;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ang = (Mathf.Atan2(dy, dx) * Mathf.Rad2Deg + 360f) % 360f;
+                    bool dash = (ang % 30f) < 19f;
+                    bool outer = r >= 20.5f && r <= 23.0f && dash;
+                    bool inner = r >= 18.0f && r < 19.2f;
+                    tex.SetPixel(x, y, outer ? Color.white : (inner ? new Color(1f, 1f, 1f, 0.45f) : clear));
+                }
+            }
+            tex.Apply();
+            dashedBarrierSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), s);
+            return dashedBarrierSprite;
+        }
+
+        static TextMeshPro CreateHighContrastLabel(
+            Transform parent,
+            Vector3 localPos,
+            Color accent,
+            string initialText,
+            float fontSize = 4.6f,
+            float plateWidth = 8.8f,
+            float plateHeight = 1.95f)
+        {
+            var holder = new GameObject("LabelPlate");
+            holder.transform.SetParent(parent, false);
+            holder.transform.localPosition = localPos;
+
+            var bgGo = new GameObject("Bg");
+            bgGo.transform.SetParent(holder.transform, false);
+            bgGo.transform.localScale = new Vector3(plateWidth, plateHeight, 1f);
+            var bgSr = bgGo.AddComponent<SpriteRenderer>();
+            bgSr.sprite = GetSolidSprite();
+            bgSr.sortingLayerName = "Effect";
+            bgSr.sortingOrder = 78;
+            bgSr.color = new Color(0.02f, 0.04f, 0.08f, 0.88f);
+
+            var topBar = new GameObject("TopAccent");
+            topBar.transform.SetParent(holder.transform, false);
+            topBar.transform.localPosition = new Vector3(0f, plateHeight * 0.5f, 0f);
+            topBar.transform.localScale = new Vector3(plateWidth, 0.12f, 1f);
+            var topSr = topBar.AddComponent<SpriteRenderer>();
+            topSr.sprite = GetSolidSprite();
+            topSr.sortingLayerName = "Effect";
+            topSr.sortingOrder = 79;
+            topSr.color = accent;
+
+            var lblGo = new GameObject("Text");
+            lblGo.transform.SetParent(holder.transform, false);
+            lblGo.transform.localPosition = new Vector3(0f, 0f, -0.02f);
+            var tmp = lblGo.AddComponent<TextMeshPro>();
+            if (UiTheme.Current != null && UiTheme.Current.mono != null) tmp.font = UiTheme.Current.mono;
+            tmp.fontSize = fontSize;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = Color.white;
+            tmp.text = initialText;
+            tmp.rectTransform.sizeDelta = new Vector2(plateWidth + 1.2f, plateHeight + 0.4f);
+            if (tmp.TryGetComponent(out MeshRenderer mr))
+            {
+                mr.sortingLayerName = "Effect";
+                mr.sortingOrder = 82;
+            }
+            return tmp;
+        }
+
+        static void AttachEventBeacon(GameObject host, Color color, float beamWidth = 1.6f, float beamHeight = 18f, float pingRadius = 5.5f)
+        {
+            var beacon = host.AddComponent<EventBeaconVisual>();
+            beacon.Init(color, beamWidth, beamHeight, pingRadius);
+        }
+
+        sealed class EventBeaconVisual : MonoBehaviour
+        {
+            SpriteRenderer beamSr;
+            Color beaconColor;
+            float baseWidth;
+            float baseHeight;
+            float pingRadius;
+            float pingTimer;
+
+            public void Init(Color color, float width, float height, float pingR)
+            {
+                beaconColor = color;
+                baseWidth = width;
+                baseHeight = height;
+                pingRadius = pingR;
+
+                var beamGo = new GameObject("SkyBeacon");
+                beamGo.transform.SetParent(transform, false);
+                beamGo.transform.localPosition = Vector3.zero;
+                beamGo.transform.localScale = new Vector3(width, height, 1f);
+                beamSr = beamGo.AddComponent<SpriteRenderer>();
+                beamSr.sprite = GetBeamSprite();
+                beamSr.sortingLayerName = "Effect";
+                beamSr.sortingOrder = 52;
+                beamSr.color = new Color(color.r, color.g, color.b, 0.36f);
+            }
+
+            void Update()
+            {
+                if (beamSr != null)
+                {
+                    float pulse = 0.72f + 0.28f * Mathf.Sin(Time.time * 5.2f);
+                    beamSr.color = new Color(beaconColor.r, beaconColor.g, beaconColor.b, 0.38f * pulse);
+                    beamSr.transform.localScale = new Vector3(baseWidth * (0.92f + 0.14f * pulse), baseHeight, 1f);
+                }
+
+                if (pingRadius > 0f)
+                {
+                    pingTimer -= Time.deltaTime;
+                    if (pingTimer <= 0f)
+                    {
+                        pingTimer = 1.35f;
+                        CombatVfx.SpawnRing(transform.position, 0.5f, pingRadius, 0.55f,
+                                            new Color(beaconColor.r, beaconColor.g, beaconColor.b, 0.65f), 50);
+                    }
+                }
+            }
+        }
+
+        static GameObject FindStageDropPrefab(string keyword, ref GameObject cache)
+        {
+            if (cache != null) return cache;
+            if (StageContext.Active != null && StageContext.Active.waves != null)
+            {
+                for (int i = 0; i < StageContext.Active.waves.Count && cache == null; i++)
+                {
+                    StageWave w = StageContext.Active.waves[i];
+                    if (w?.enemy?.dropTable == null) continue;
+                    for (int j = 0; j < w.enemy.dropTable.Length; j++)
+                    {
+                        GameObject pf = w.enemy.dropTable[j].prefab;
+                        if (pf != null && pf.name.IndexOf(keyword, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            cache = pf;
+                            break;
+                        }
+                    }
+                }
+            }
+            return cache;
+        }
+
+        static void SpawnHealthDrop(Vector2 center)
+        {
+            GameObject healthPrefab = FindStageDropPrefab("BEEF", ref cachedHealthPrefab);
+
+            Vector2 offset = Random.insideUnitCircle.normalized * 1.15f;
+            if (offset.sqrMagnitude < 0.01f) offset = Vector2.right * 1.15f;
+            Vector2 dropPos = center + offset;
+
+            if (healthPrefab != null)
+            {
+                PooledSpawner.Spawn(healthPrefab, dropPos, PoolType.Item);
+            }
+            else
+            {
+                var go = new GameObject("FieldHealthPickup");
+                go.transform.position = dropPos;
+                go.AddComponent<FieldHealthPickup>();
+            }
+
+            Color healGreen = new(0.35f, 1f, 0.58f, 0.95f);
+            CombatVfx.SpawnRing(dropPos, 0.3f, 2.8f, 0.30f, healGreen, 60);
+            CombatVfx.ShowCallout(dropPos + Vector2.up * 0.9f, "+HP ITEM!", healGreen, 5.2f, 0.95f);
+        }
+
+        sealed class FieldHealthPickup : MonoBehaviour
+        {
+            float bobPhase;
+            float speed;
+            bool taken;
+
+            void Awake()
+            {
+                var sr = gameObject.AddComponent<SpriteRenderer>();
+                sr.sprite = GetSolidSprite();
+                sr.sortingLayerName = "Item";
+                sr.sortingOrder = 12;
+                sr.color = new Color(0.35f, 1f, 0.58f, 1f);
+                transform.localScale = new Vector3(1.1f, 1.1f, 1f);
+            }
+
+            void Update()
+            {
+                if (taken) return;
+                bobPhase += Time.deltaTime * 5f;
+                Player p = GameManager.instance != null ? GameManager.instance.player : null;
+                if (p == null) return;
+
+                Vector2 toP = (Vector2)p.transform.position - (Vector2)transform.position;
+                float d = toP.magnitude;
+                if (d <= 0.75f)
+                {
+                    taken = true;
+                    if (p.TryGetComponent(out PlayerHealth ph))
+                    {
+                        float amt = Mathf.Max(20f, ph.Max * 0.25f);
+                        ph.Heal(amt);
+                        CombatVfx.ShowCallout((Vector2)p.transform.position + Vector2.up * 1.0f, $"+{amt:0} HP!", new Color(0.45f, 1f, 0.62f), 5.2f, 0.85f);
+                    }
+                    Destroy(gameObject);
+                    return;
+                }
+                if (d <= 2.4f)
+                {
+                    speed += 8f * Time.deltaTime;
+                    transform.position += (Vector3)(toP / d * speed * Time.deltaTime);
+                }
+            }
+        }
+
+        sealed class FocusSanctuaryField : MonoBehaviour
+        {
+            float radius;
+            Color zoneColor;
+            float atmosphereAlpha;
+            bool alwaysActive;
+            bool isActiveNow;
+            HashSet<Enemy> allowedInside;
+
+            SpriteRenderer floorSr;
+            SpriteRenderer barrierSr;
+            float sparkTimer;
+            readonly List<Collider2D> hitBuffer = new(64);
+            ContactFilter2D enemyFilter;
+
+            public void Init(float fieldRadius, Color color, float atmosAlpha, bool activeImmediately, HashSet<Enemy> allowedSet = null)
+            {
+                radius = fieldRadius;
+                zoneColor = color;
+                atmosphereAlpha = atmosAlpha;
+                alwaysActive = activeImmediately;
+                allowedInside = allowedSet;
+
+                enemyFilter = new ContactFilter2D
+                {
+                    useLayerMask = true,
+                    layerMask = LayerMask.GetMask("Enemy"),
+                    useTriggers = true
+                };
+
+                var floorGo = new GameObject("SanctuaryFloor");
+                floorGo.transform.SetParent(transform, false);
+                floorGo.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
+                floorSr = floorGo.AddComponent<SpriteRenderer>();
+                floorSr.sprite = GetDiscSprite();
+                floorSr.sortingLayerName = "Item";
+                floorSr.sortingOrder = 1;
+                floorSr.color = new Color(color.r, color.g, color.b, 0.08f);
+
+                var wallGo = new GameObject("SanctuaryBarrier");
+                wallGo.transform.SetParent(transform, false);
+                wallGo.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
+                barrierSr = wallGo.AddComponent<SpriteRenderer>();
+                barrierSr.sprite = GetDashedBarrierSprite();
+                barrierSr.sortingLayerName = "Effect";
+                barrierSr.sortingOrder = 46;
+                barrierSr.color = new Color(color.r, color.g, color.b, 0.45f);
+            }
+
+            public void SetEngagement(bool active) => isActiveNow = active;
+
+            void Update()
+            {
+                bool active = alwaysActive || isActiveNow;
+
+                if (barrierSr != null)
+                {
+                    barrierSr.transform.Rotate(0f, 0f, (active ? 42f : 14f) * Time.deltaTime);
+                    float pulse = 0.78f + 0.22f * Mathf.Sin(Time.time * (active ? 8f : 3f));
+                    barrierSr.color = new Color(zoneColor.r, zoneColor.g, zoneColor.b, (active ? 0.92f : 0.38f) * pulse);
+                }
+
+                if (floorSr != null)
+                    floorSr.color = new Color(zoneColor.r, zoneColor.g, zoneColor.b, active ? 0.16f : 0.06f);
+
+                if (!active) return;
+
+                ScreenFeedbackOverlay.SetZoneAtmosphere(zoneColor, atmosphereAlpha);
+                RepelExternalEnemies();
+
+                Player p = GameManager.instance != null ? GameManager.instance.player : null;
+                if (p != null && ((Vector2)p.transform.position - (Vector2)transform.position).sqrMagnitude <= radius * radius)
+                    p.RefundDashCharge(0.22f * Time.deltaTime);
+            }
+
+            void RepelExternalEnemies()
+            {
+                Vector2 center = transform.position;
+                int count = Physics2D.OverlapCircle(center, radius + 0.4f, enemyFilter, hitBuffer);
+                float pushRadius = radius + 0.75f;
+                sparkTimer -= Time.deltaTime;
+
+                for (int i = 0; i < count; i++)
+                {
+                    Collider2D col = hitBuffer[i];
+                    if (col == null) continue;
+                    if (!col.TryGetComponent(out Enemy e)) e = col.GetComponentInParent<Enemy>();
+                    if (e == null || !e.IsAlive || e.IsStationary || e.IsBoss) continue;
+                    if (allowedInside != null && allowedInside.Contains(e)) continue;
+
+                    Vector2 diff = (Vector2)e.transform.position - center;
+                    float d = diff.magnitude;
+                    Vector2 dir = d > 0.001f ? diff / d : Random.insideUnitCircle.normalized;
+                    e.transform.position = center + dir * pushRadius;
+                    e.Displace(dir * 2.4f, 0.18f);
+
+                    if (sparkTimer <= 0f)
+                    {
+                        sparkTimer = 0.12f;
+                        CombatVfx.SpawnPixelBurst(center + dir * radius, zoneColor, 3, 4.5f, 0.16f, 0.14f, 54);
+                    }
+                }
+            }
+        }
+
+        sealed class TargetFocusTracker : MonoBehaviour
+        {
+            Player player;
+            Color focusColor;
+            System.Func<float> getHealthRatio;
+            string badgeText;
+
+            SpriteRenderer reticleSr;
+            SpriteRenderer hpFillSr;
+            Transform hpBarRoot;
+            TextMeshPro pointerLbl;
+            LineRenderer guideLine;
+            float pingTimer;
+
+            public void Init(Player targetPlayer, Color color, string pointerTitle, System.Func<float> healthRatioGetter)
+            {
+                player = targetPlayer;
+                focusColor = color;
+                badgeText = pointerTitle;
+                getHealthRatio = healthRatioGetter;
+
+                // 회전 4각 조준선
+                var retGo = new GameObject("FocusReticle");
+                retGo.transform.SetParent(transform, false);
+                retGo.transform.localScale = new Vector3(3.6f, 3.6f, 1f);
+                reticleSr = retGo.AddComponent<SpriteRenderer>();
+                reticleSr.sprite = GetReticleSprite();
+                reticleSr.sortingLayerName = "Effect";
+                reticleSr.sortingOrder = 78;
+                reticleSr.color = color;
+
+                // 상단 ▼ 포인터
+                var ptrGo = new GameObject("FocusPointer");
+                ptrGo.transform.SetParent(transform, false);
+                ptrGo.transform.localPosition = new Vector3(0f, 2.45f, 0f);
+                pointerLbl = ptrGo.AddComponent<TextMeshPro>();
+                if (UiTheme.Current != null && UiTheme.Current.mono != null) pointerLbl.font = UiTheme.Current.mono;
+                pointerLbl.fontSize = 4.6f;
+                pointerLbl.fontStyle = FontStyles.Bold;
+                pointerLbl.alignment = TextAlignmentOptions.Center;
+                pointerLbl.color = color;
+                pointerLbl.text = $"▼ {badgeText}";
+                pointerLbl.rectTransform.sizeDelta = new Vector2(8f, 1.4f);
+                if (pointerLbl.TryGetComponent(out MeshRenderer mr))
+                {
+                    mr.sortingLayerName = "Effect";
+                    mr.sortingOrder = 84;
+                }
+
+                // 실시간 픽셀 체력바
+                hpBarRoot = new GameObject("FocusHpBar").transform;
+                hpBarRoot.SetParent(transform, false);
+                hpBarRoot.localPosition = new Vector3(0f, 1.9f, 0f);
+
+                var bgGo = new GameObject("Bg");
+                bgGo.transform.SetParent(hpBarRoot, false);
+                bgGo.transform.localScale = new Vector3(3.2f, 0.36f, 1f);
+                var bgSr = bgGo.AddComponent<SpriteRenderer>();
+                bgSr.sprite = GetSolidSprite();
+                bgSr.sortingLayerName = "Effect";
+                bgSr.sortingOrder = 80;
+                bgSr.color = new Color(0.03f, 0.05f, 0.09f, 0.92f);
+
+                var fillGo = new GameObject("Fill");
+                fillGo.transform.SetParent(hpBarRoot, false);
+                fillGo.transform.localScale = new Vector3(3.0f, 0.22f, 1f);
+                hpFillSr = fillGo.AddComponent<SpriteRenderer>();
+                hpFillSr.sprite = GetSolidSprite();
+                hpFillSr.sortingLayerName = "Effect";
+                hpFillSr.sortingOrder = 81;
+                hpFillSr.color = color;
+
+                // 플레이어 → 표적 직관적 연결선
+                var lineGo = new GameObject("FocusGuideLine");
+                lineGo.transform.SetParent(transform, false);
+                guideLine = lineGo.AddComponent<LineRenderer>();
+                guideLine.useWorldSpace = true;
+                guideLine.positionCount = 2;
+                guideLine.startWidth = 0.14f;
+                guideLine.endWidth = 0.08f;
+                guideLine.sortingLayerName = "Effect";
+                guideLine.sortingOrder = 74;
+                Shader sh = Shader.Find("Sprites/Default");
+                if (sh != null) guideLine.material = new Material(sh);
+                guideLine.startColor = new Color(color.r, color.g, color.b, 0.22f);
+                guideLine.endColor = new Color(color.r, color.g, color.b, 0.85f);
+            }
+
+            void Update()
+            {
+                if (reticleSr != null)
+                {
+                    reticleSr.transform.Rotate(0f, 0f, -85f * Time.deltaTime);
+                    float s = 3.4f + 0.45f * Mathf.Sin(Time.time * 7f);
+                    reticleSr.transform.localScale = new Vector3(s, s, 1f);
+                }
+
+                if (pointerLbl != null)
+                {
+                    float bounce = Mathf.Abs(Mathf.Sin(Time.time * 6.5f)) * 0.35f;
+                    pointerLbl.transform.localPosition = new Vector3(0f, 2.45f + bounce, 0f);
+                }
+
+                if (hpFillSr != null && getHealthRatio != null)
+                {
+                    float ratio = Mathf.Clamp01(getHealthRatio());
+                    float w = 3.0f * ratio;
+                    hpFillSr.transform.localScale = new Vector3(Mathf.Max(0.02f, w), 0.22f, 1f);
+                    hpFillSr.transform.localPosition = new Vector3((w - 3.0f) * 0.5f, 0f, 0f);
+                }
+
+                if (guideLine != null)
+                {
+                    if (player == null && GameManager.instance != null) player = GameManager.instance.player;
+                    if (player != null)
+                    {
+                        Vector3 from = player.transform.position;
+                        Vector3 to = transform.position;
+                        Vector3 dir = to - from;
+                        float dist = dir.magnitude;
+                        if (dist > 3.5f)
+                        {
+                            guideLine.enabled = true;
+                            Vector3 n = dir / dist;
+                            guideLine.SetPosition(0, from + n * 1.6f);
+                            guideLine.SetPosition(1, to - n * 1.9f);
+                        }
+                        else guideLine.enabled = false;
+                    }
+                    else guideLine.enabled = false;
+                }
+
+                pingTimer -= Time.deltaTime;
+                if (pingTimer <= 0f)
+                {
+                    pingTimer = 1.05f;
+                    CombatVfx.SpawnRing(transform.position, 0.4f, 4.4f, 0.42f,
+                                        new Color(focusColor.r, focusColor.g, focusColor.b, 0.72f), 54);
+                }
+            }
+        }
+
+        // ── 5) 픽셀 스프라이트 (버섯 / 저주 상자 / 피의 제단 / 캐시 피냐타) ──
 
     static Sprite GetMushroomSprite()
     {
@@ -1258,22 +1892,13 @@ public class FieldEventDirector : MonoBehaviour
             bodySr.sortingLayerName = "Item";
             bodySr.sortingOrder = 5;
 
-            var lblGo = new GameObject("Label");
-            lblGo.transform.SetParent(transform, false);
-            lblGo.transform.localPosition = new Vector3(0f, 1.9f, 0f);
-            var tmp = lblGo.AddComponent<TextMeshPro>();
-            if (UiTheme.Current != null && UiTheme.Current.mono != null) tmp.font = UiTheme.Current.mono;
-            tmp.fontSize = 3.8f;
-            tmp.fontStyle = FontStyles.Bold;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = gold;
-            tmp.text = "sudo --boost\n[SUPER MUSHROOM]";
-            tmp.rectTransform.sizeDelta = new Vector2(9f, 2f);
-            if (tmp.TryGetComponent(out MeshRenderer mr))
-            {
-                mr.sortingLayerName = "Effect";
-                mr.sortingOrder = 68;
-            }
+            AttachEventBeacon(gameObject, gold, 1.5f, 16f, 4.8f);
+            CreateHighContrastLabel(transform, new Vector3(0f, 2.15f, 0f), gold, "sudo --boost\n[SUPER MUSHROOM]", 4.2f, 9.2f, 2.1f);
+
+            var marker = gameObject.AddComponent<OffscreenTarget>();
+            marker.tint = gold;
+            marker.showWithin = 45f;
+            marker.showDistance = true;
         }
 
         void Update()
@@ -1508,6 +2133,9 @@ public class FieldEventDirector : MonoBehaviour
         SpriteRenderer ringSr;
         TextMeshPro label;
         OffscreenTarget marker;
+        FocusSanctuaryField sanctuary;
+        readonly HashSet<Enemy> ambushEnemies = new();
+        readonly List<Enemy> spawnBuffer = new();
 
         bool cursedActive;
         bool waveTwoSpawned;
@@ -1521,7 +2149,7 @@ public class FieldEventDirector : MonoBehaviour
             onFinished = finishedCb;
             onCompleted = completedCb;
 
-            Color crimson = new(1f, 0.30f, 0.36f, 0.95f);
+            Color crimson = new(1f, 0.24f, 0.32f, 0.98f);
 
             var ringGo = new GameObject("Ring");
             ringGo.transform.SetParent(transform, false);
@@ -1534,32 +2162,21 @@ public class FieldEventDirector : MonoBehaviour
 
             var boxGo = new GameObject("Chest");
             boxGo.transform.SetParent(transform, false);
-            boxGo.transform.localScale = new Vector3(2.3f, 2.3f, 1f);
+            boxGo.transform.localScale = new Vector3(2.8f, 2.8f, 1f);
             var boxSr = boxGo.AddComponent<SpriteRenderer>();
             boxSr.sprite = GetCursedChestSprite();
             boxSr.sortingLayerName = "Item";
             boxSr.sortingOrder = 5;
 
-            var lblGo = new GameObject("Label");
-            lblGo.transform.SetParent(transform, false);
-            lblGo.transform.localPosition = new Vector3(0f, TriggerRadius + 0.7f, 0f);
-            label = lblGo.AddComponent<TextMeshPro>();
-            if (UiTheme.Current != null && UiTheme.Current.mono != null) label.font = UiTheme.Current.mono;
-            label.fontSize = 4.2f;
-            label.fontStyle = FontStyles.Bold;
-            label.alignment = TextAlignmentOptions.Center;
-            label.color = crimson;
-            label.text = "CURSED CHEST\n[STEP TO OPEN]";
-            label.rectTransform.sizeDelta = new Vector2(10f, 1.8f);
-            if (label.TryGetComponent(out MeshRenderer mr))
-            {
-                mr.sortingLayerName = "Effect";
-                mr.sortingOrder = 70;
-            }
+            sanctuary = gameObject.AddComponent<FocusSanctuaryField>();
+            sanctuary.Init(11.5f, crimson, 0.30f, activeImmediately: false, allowedSet: ambushEnemies);
+
+            AttachEventBeacon(gameObject, crimson, 2.0f, 22f, 6.5f);
+            label = CreateHighContrastLabel(transform, new Vector3(0f, TriggerRadius + 1.0f, 0f), crimson, "CURSED CHEST\n[STEP TO OPEN]", 4.6f, 9.6f, 2.2f);
 
             marker = gameObject.AddComponent<OffscreenTarget>();
             marker.tint = crimson;
-            marker.showWithin = 60f;
+            marker.showWithin = 80f;
             marker.showDistance = true;
         }
 
@@ -1596,7 +2213,7 @@ public class FieldEventDirector : MonoBehaviour
             if (!waveTwoSpawned && surviveRemain <= SurviveSeconds * 0.5f)
             {
                 waveTwoSpawned = true;
-                if (Spawner.Current != null) Spawner.Current.SpawnSwarm(transform.position, 8.5f, 8);
+                SpawnAmbushWave(6, 9.0f);
             }
 
             if (label != null)
@@ -1606,17 +2223,44 @@ public class FieldEventDirector : MonoBehaviour
                 UnlockJackpot();
         }
 
+        void SpawnAmbushWave(int count, float swarmRadius)
+        {
+            if (Spawner.Current == null) return;
+
+            spawnBuffer.Clear();
+            Spawner.Current.SpawnSwarm(transform.position, swarmRadius, count, spawnBuffer);
+            Vector2 pPos = player != null ? (Vector2)player.transform.position : (Vector2)transform.position;
+            for (int i = 0; i < spawnBuffer.Count; i++)
+            {
+                Enemy e = spawnBuffer[i];
+                if (e == null) continue;
+                ambushEnemies.Add(e);
+
+                // 플레이어 바로 위에 겹쳐 스폰되지 않도록 최소 4.8u 이상 이격시킨다
+                Vector2 diff = (Vector2)e.transform.position - pPos;
+                if (diff.sqrMagnitude < 4.8f * 4.8f)
+                {
+                    Vector2 away = diff.sqrMagnitude > 0.001f ? diff.normalized : Random.insideUnitCircle.normalized;
+                    if (away.sqrMagnitude < 0.001f) away = Vector2.right;
+                    e.transform.position = (Vector2)transform.position + away * Random.Range(5.8f, 9.2f);
+                }
+            }
+            Physics2D.SyncTransforms();
+        }
+
         void TriggerAmbush()
         {
             cursedActive = true;
-            Color red = new(1f, 0.22f, 0.22f, 1f);
-            if (Spawner.Current != null) Spawner.Current.SpawnSwarm(transform.position, 7.5f, 12);
+            if (sanctuary != null) sanctuary.SetEngagement(true);
 
-            CombatVfx.SpawnRing(transform.position, 0.4f, 8.0f, 0.35f, red, 60);
+            Color red = new(1f, 0.22f, 0.22f, 1f);
+            SpawnAmbushWave(9, 8.5f);
+
+            CombatVfx.SpawnRing(transform.position, 0.4f, 11.5f, 0.35f, red, 60);
             CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 1.2f, "CURSED AMBUSH!!", red, 6.2f, 1.0f);
             CameraJuice.Shake(0.32f, 0.20f);
             SynthSfx.PlayEventComplete();
-            EventBannerHud.Show("CURSE TRIGGERED!", "10초간 매복 웨이브를 버텨 상자를 해금하라!", red, 2.8f);
+            EventBannerHud.Show("CURSE TRIGGERED!", "결계 안에서 10초간 매복 웨이브를 버텨라!", red, 2.8f);
         }
 
         void UnlockJackpot()
@@ -1628,7 +2272,7 @@ public class FieldEventDirector : MonoBehaviour
             Color gold = new(1f, 0.86f, 0.26f, 1f);
 
             int enemyMask = LayerMask.GetMask("Enemy");
-            Collider2D[] hits = Physics2D.OverlapCircleAll(center, 7.5f, enemyMask);
+            Collider2D[] hits = Physics2D.OverlapCircleAll(center, 8.5f, enemyMask);
             for (int i = 0; i < hits.Length; i++)
             {
                 Collider2D col = hits[i];
@@ -1641,10 +2285,9 @@ public class FieldEventDirector : MonoBehaviour
             }
 
             if (player != null)
-            {
-                if (player.TryGetComponent(out PlayerHealth ph)) ph.Heal(ph.Max * 0.30f);
                 player.GetExp(35);
-            }
+
+            SpawnHealthDrop(center);
 
             RunDirector.Current?.AddBits(120);
             RunDirector.Current?.AddRerolls(2);
@@ -1652,12 +2295,12 @@ public class FieldEventDirector : MonoBehaviour
 
             TimeControl.PulseHitStop(0.055f);
             CameraJuice.Shake(0.42f, 0.25f);
-            CombatVfx.SpawnRing(center, 0.5f, 8.2f, 0.40f, gold, 60);
+            CombatVfx.SpawnRing(center, 0.5f, 8.8f, 0.40f, gold, 60);
             CombatVfx.SpawnPixelBurst(center, gold, 18, 8.5f, 0.35f, 0.28f, 62);
             CombatVfx.ShowCallout(center + Vector2.up * 1.3f, "CURSED JACKPOT! +120 BIT", gold, 6.4f, 1.25f);
             ScreenFeedbackOverlay.FlashAccent(gold, 0.38f, 0.28f);
             SynthSfx.PlaySynergyUnlock();
-            EventBannerHud.Show("CURSED CHEST UNLOCKED!", "+120 BIT · +2 REROLL · HP +30% · OVERDRIVE +35%", gold, 3.4f);
+            EventBannerHud.Show("CURSED CHEST UNLOCKED!", "+120 BIT · +2 REROLL · 체력 아이템 드랍 · OVERDRIVE +35%", gold, 3.4f);
 
             Finish();
         }
@@ -1693,6 +2336,7 @@ public class FieldEventDirector : MonoBehaviour
         System.Action onDone;
         SpriteRenderer ringSr;
         TextMeshPro label;
+        FocusSanctuaryField sanctuary;
         float progress;
         float lifeRemain = LifeSeconds;
         bool consumed;
@@ -1715,28 +2359,23 @@ public class FieldEventDirector : MonoBehaviour
 
             var coreGo = new GameObject("Shrine");
             coreGo.transform.SetParent(transform, false);
-            coreGo.transform.localScale = new Vector3(2.3f, 2.3f, 1f);
+            coreGo.transform.localScale = new Vector3(2.6f, 2.6f, 1f);
             var sr = coreGo.AddComponent<SpriteRenderer>();
             sr.sprite = GetBloodShrineSprite();
             sr.sortingLayerName = "Item";
             sr.sortingOrder = 5;
 
-            var lblGo = new GameObject("Label");
-            lblGo.transform.SetParent(transform, false);
-            lblGo.transform.localPosition = new Vector3(0f, Radius + 0.65f, 0f);
-            label = lblGo.AddComponent<TextMeshPro>();
-            if (UiTheme.Current != null && UiTheme.Current.mono != null) label.font = UiTheme.Current.mono;
-            label.fontSize = 3.6f;
-            label.fontStyle = FontStyles.Bold;
-            label.alignment = TextAlignmentOptions.Center;
-            label.color = mag;
-            label.text = "unsafe_cast<POWER>\n[HP -20% → 화력 +12%]";
-            label.rectTransform.sizeDelta = new Vector2(10f, 1.8f);
-            if (label.TryGetComponent(out MeshRenderer mr))
-            {
-                mr.sortingLayerName = "Effect";
-                mr.sortingOrder = 68;
-            }
+            sanctuary = gameObject.AddComponent<FocusSanctuaryField>();
+            sanctuary.Init(Radius + 1.4f, mag, 0.28f, activeImmediately: false);
+
+            AttachEventBeacon(gameObject, mag, 1.6f, 18f, 5.2f);
+            label = CreateHighContrastLabel(transform, new Vector3(0f, Radius + 1.0f, 0f), mag,
+                                            "unsafe_cast<POWER>\n[HP -20% → 화력 +12%]", 4.2f, 9.8f, 2.2f);
+
+            var marker = gameObject.AddComponent<OffscreenTarget>();
+            marker.tint = mag;
+            marker.showWithin = 45f;
+            marker.showDistance = true;
         }
 
         void Update()
@@ -1753,6 +2392,9 @@ public class FieldEventDirector : MonoBehaviour
 
             bool inside = player != null &&
                           ((Vector2)player.transform.position - (Vector2)transform.position).sqrMagnitude <= Radius * Radius;
+            if (sanctuary != null) sanctuary.SetEngagement(inside);
+
+            if (sanctuary != null) sanctuary.SetEngagement(inside);
             progress = inside
                 ? Mathf.Clamp01(progress + Time.deltaTime / ChargeSeconds)
                 : Mathf.Max(0f, progress - Time.deltaTime * 0.5f);
@@ -1843,6 +2485,7 @@ public class FieldEventDirector : MonoBehaviour
         float hp;
         float lifeRemain = LifeSeconds;
         float bitDropTimer = 1.6f;
+        float trailTimer = 0.4f;
         float jitterAngle;
         bool done;
 
@@ -1859,7 +2502,7 @@ public class FieldEventDirector : MonoBehaviour
 
             var col = gameObject.AddComponent<CircleCollider2D>();
             col.isTrigger = true;
-            col.radius = 1.25f;
+            col.radius = 1.45f;
 
             maxHp = 115f * Mathf.Max(1f, AdaptiveHealthScaler.CurrentMultiplier);
             hp = maxHp;
@@ -1868,33 +2511,22 @@ public class FieldEventDirector : MonoBehaviour
 
             var bodyGo = new GameObject("Drone");
             bodyGo.transform.SetParent(transform, false);
-            bodyGo.transform.localScale = new Vector3(2.4f, 2.4f, 1f);
+            bodyGo.transform.localScale = new Vector3(3.4f, 3.4f, 1f);
             bodySr = bodyGo.AddComponent<SpriteRenderer>();
             bodySr.sprite = GetCachePinataSprite();
             bodySr.sortingLayerName = "Item";
-            bodySr.sortingOrder = 6;
+            bodySr.sortingOrder = 8;
 
-            var lblGo = new GameObject("Label");
-            lblGo.transform.SetParent(transform, false);
-            lblGo.transform.localPosition = new Vector3(0f, 1.7f, 0f);
-            label = lblGo.AddComponent<TextMeshPro>();
-            if (UiTheme.Current != null && UiTheme.Current.mono != null) label.font = UiTheme.Current.mono;
-            label.fontSize = 3.8f;
-            label.fontStyle = FontStyles.Bold;
-            label.alignment = TextAlignmentOptions.Center;
-            label.color = gold;
-            label.text = $"CACHE {LifeSeconds:0}s";
-            label.rectTransform.sizeDelta = new Vector2(9f, 1.6f);
-            if (label.TryGetComponent(out MeshRenderer mr))
-            {
-                mr.sortingLayerName = "Effect";
-                mr.sortingOrder = 72;
-            }
+            label = CreateHighContrastLabel(transform, new Vector3(0f, -2.15f, 0f), gold, $"CACHE {LifeSeconds:0}s", 4.4f, 8.2f, 1.65f);
 
             marker = gameObject.AddComponent<OffscreenTarget>();
             marker.tint = gold;
-            marker.showWithin = 60f;
+            marker.showWithin = 80f;
             marker.showDistance = true;
+
+            var tracker = gameObject.AddComponent<TargetFocusTracker>();
+            tracker.Init(player, gold, "CACHE DRONE", () => maxHp > 0f ? hp / maxHp : 0f);
+            AttachEventBeacon(gameObject, gold, 1.6f, 18f, 0f);
         }
 
         public void TakeDamage(float amount)
@@ -1940,6 +2572,13 @@ public class FieldEventDirector : MonoBehaviour
                 CombatVfx.ShowCallout((Vector2)transform.position + Vector2.up * 0.7f, "+5 BIT", new Color(1f, 0.88f, 0.35f), 4.2f, 0.45f);
             }
 
+            trailTimer -= Time.deltaTime;
+            if (trailTimer <= 0f)
+            {
+                trailTimer = 0.42f;
+                CombatVfx.SpawnPixelBurst(transform.position, new Color(1f, 0.86f, 0.30f), 4, 3.8f, 0.20f, 0.18f, 60);
+            }
+
             if (label != null)
             {
                 int pct = Mathf.Clamp(Mathf.CeilToInt((hp / Mathf.Max(1f, maxHp)) * 100f), 0, 100);
@@ -1960,6 +2599,8 @@ public class FieldEventDirector : MonoBehaviour
             KernelOverdrive.AddCharge(0.25f);
             CombatMomentum.AddBonusStreak(10);
             if (player != null) player.GetExp(30);
+
+            SpawnHealthDrop(pos);
 
             ExpMove[] orbs = Object.FindObjectsByType<ExpMove>();
             for (int i = 0; i < orbs.Length; i++)
@@ -1994,6 +2635,228 @@ public class FieldEventDirector : MonoBehaviour
                 onFinished?.Invoke();
                 onFinished = null;
             }
+        }
+    }
+
+    // ── 10) 적응형 보급 (저체력 체력 상자 · 미회수 경험치 자석) ──
+
+    sealed class HealthCrateNode : MonoBehaviour, IDamageReceiver
+    {
+        const float LifeSeconds = 26f;
+
+        Player player;
+        System.Action onDone;
+        SpriteRenderer ringSr;
+        float lifeRemain = LifeSeconds;
+        bool broken;
+
+        public bool AcceptsDamage => !broken;
+
+        public void Begin(Player targetPlayer, System.Action doneCb)
+        {
+            player = targetPlayer;
+            onDone = doneCb;
+
+            int enemyLayer = LayerMask.NameToLayer("Enemy");
+            if (enemyLayer >= 0) gameObject.layer = enemyLayer;
+
+            var col = gameObject.AddComponent<CircleCollider2D>();
+            col.isTrigger = true;
+            col.radius = 1.25f;
+
+            Color emerald = new(0.32f, 1f, 0.56f, 0.95f);
+
+            var ringGo = new GameObject("Ring");
+            ringGo.transform.SetParent(transform, false);
+            ringGo.transform.localScale = new Vector3(2.8f, 2.8f, 1f);
+            ringSr = ringGo.AddComponent<SpriteRenderer>();
+            ringSr.sprite = GetRingSprite();
+            ringSr.sortingLayerName = "Item";
+            ringSr.sortingOrder = 4;
+            ringSr.color = emerald;
+
+            var boxGo = new GameObject("Box");
+            boxGo.transform.SetParent(transform, false);
+            boxGo.transform.localScale = new Vector3(2.1f, 2.1f, 1f);
+            var boxSr = boxGo.AddComponent<SpriteRenderer>();
+            boxSr.sprite = GetCursedChestSprite();
+            boxSr.sortingLayerName = "Item";
+            boxSr.sortingOrder = 6;
+            boxSr.color = new Color(0.50f, 1f, 0.65f, 1f);
+
+            AttachEventBeacon(gameObject, emerald, 1.4f, 15f, 4.5f);
+            CreateHighContrastLabel(transform, new Vector3(0f, 1.9f, 0f), emerald, "HP BOX\n[HIT / DASH]", 4.2f, 7.6f, 2.0f);
+
+            var marker = gameObject.AddComponent<OffscreenTarget>();
+            marker.tint = emerald;
+            marker.showWithin = 55f;
+            marker.showDistance = true;
+        }
+
+        public void TakeDamage(float amount)
+        {
+            if (broken || amount <= 0f) return;
+            BreakCrate();
+        }
+
+        void Update()
+        {
+            if (broken) return;
+            if (!RunDirector.IsPlaying || (RunDirector.Current != null && RunDirector.Current.EndingBoss != null))
+            {
+                Cleanup();
+                return;
+            }
+
+            lifeRemain -= Time.deltaTime;
+            if (lifeRemain <= 0f) { Cleanup(); return; }
+
+            if (ringSr != null)
+            {
+                float pulse = 0.72f + 0.28f * Mathf.Sin(Time.time * 6.5f);
+                ringSr.color = new Color(0.32f, 1f, 0.56f, pulse);
+            }
+
+            if (player != null && player.IsDashing &&
+                ((Vector2)player.transform.position - (Vector2)transform.position).sqrMagnitude <= 2.3f * 2.3f)
+            {
+                BreakCrate();
+            }
+        }
+
+        void BreakCrate()
+        {
+            if (broken) return;
+            broken = true;
+
+            SpawnHealthDrop(transform.position);
+            SynthSfx.PlayEventComplete();
+            Cleanup();
+        }
+
+        void Cleanup()
+        {
+            broken = true;
+            onDone?.Invoke();
+            onDone = null;
+            Destroy(gameObject);
+        }
+
+        void OnDestroy()
+        {
+            onDone?.Invoke();
+            onDone = null;
+        }
+    }
+
+    sealed class AdaptiveMagnetWatcher : MonoBehaviour
+    {
+        System.Action onDone;
+        OffscreenTarget marker;
+        EventBeaconVisual beacon;
+        bool notified;
+
+        public void Init(Color color, System.Action doneCb)
+        {
+            onDone = doneCb;
+            notified = false;
+
+            if (!TryGetComponent(out marker)) marker = gameObject.AddComponent<OffscreenTarget>();
+            marker.tint = color;
+            marker.showWithin = 55f;
+            marker.showDistance = true;
+
+            if (!TryGetComponent(out beacon))
+            {
+                beacon = gameObject.AddComponent<EventBeaconVisual>();
+                beacon.Init(color, 1.4f, 15f, 4.5f);
+            }
+        }
+
+        void OnDisable()
+        {
+            if (!notified)
+            {
+                notified = true;
+                onDone?.Invoke();
+                onDone = null;
+            }
+            if (marker != null) Destroy(marker);
+            if (beacon != null) Destroy(beacon);
+        }
+    }
+
+    sealed class FieldMagnetPickup : MonoBehaviour
+    {
+        const float LifeSeconds = 26f;
+
+        Player player;
+        System.Action onDone;
+        float lifeRemain = LifeSeconds;
+        bool taken;
+
+        public void Begin(Player targetPlayer, Color color, System.Action doneCb)
+        {
+            player = targetPlayer;
+            onDone = doneCb;
+
+            var sr = gameObject.AddComponent<SpriteRenderer>();
+            sr.sprite = GetSolidSprite();
+            sr.sortingLayerName = "Item";
+            sr.sortingOrder = 10;
+            sr.color = color;
+            transform.localScale = new Vector3(1.25f, 1.25f, 1f);
+
+            AttachEventBeacon(gameObject, color, 1.4f, 15f, 4.5f);
+            CreateHighContrastLabel(transform, new Vector3(0f, 1.7f, 0f), color, "EXP MAGNET\n[GC]", 4.2f, 7.6f, 2.0f);
+
+            var marker = gameObject.AddComponent<OffscreenTarget>();
+            marker.tint = color;
+            marker.showWithin = 55f;
+            marker.showDistance = true;
+        }
+
+        void Update()
+        {
+            if (taken) return;
+            if (!RunDirector.IsPlaying || (RunDirector.Current != null && RunDirector.Current.EndingBoss != null))
+            {
+                Cleanup();
+                return;
+            }
+
+            lifeRemain -= Time.deltaTime;
+            if (lifeRemain <= 0f) { Cleanup(); return; }
+
+            if (player != null &&
+                ((Vector2)player.transform.position - (Vector2)transform.position).sqrMagnitude <= 1.8f * 1.8f)
+            {
+                taken = true;
+                ExpMove[] orbs = Object.FindObjectsByType<ExpMove>();
+                for (int i = 0; i < orbs.Length; i++)
+                    if (orbs[i] != null && orbs[i].gameObject.activeInHierarchy)
+                        orbs[i].ForcePull();
+
+                Color violet = new(0.65f, 0.55f, 1f, 0.95f);
+                CombatVfx.SpawnRing(player.transform.position, 0.4f, 6.0f, 0.35f, violet, 58);
+                CombatVfx.ShowCallout((Vector2)player.transform.position + Vector2.up * 1.0f, "GC: ALL EXP!", violet, 5.4f, 0.9f);
+                SynthSfx.PlayEventComplete();
+                Cleanup();
+            }
+        }
+
+        void Cleanup()
+        {
+            taken = true;
+            onDone?.Invoke();
+            onDone = null;
+            Destroy(gameObject);
+        }
+
+        void OnDestroy()
+        {
+            onDone?.Invoke();
+            onDone = null;
         }
     }
 }

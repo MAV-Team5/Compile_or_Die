@@ -66,7 +66,7 @@ public class PlayerLightController : MonoBehaviour
         playerLight = GetComponent<Light2D>();
         hitFeedback = GetComponentInParent<PlayerHitFeedback>();
 
-        baseOuterRadius = playerLight.pointLightOuterRadius;
+        baseOuterRadius = playerLight.pointLightOuterRadius * 1.24f;
         baseInnerRatio = baseOuterRadius > 0f ? playerLight.pointLightInnerRadius / baseOuterRadius : 0f;
         baseIntensity = playerLight.intensity;
         baseColor = playerLight.color;

@@ -63,6 +63,7 @@ public class PlayerHealth : MonoBehaviour, IDamageReceiver
     bool dodgedThisDash;
     float lastEvadeTime = -10f;
     float incomingDamageMultiplier = 1f;
+    readonly HashSet<Enemy> contactSet = new();
     Player player;
 
     /// <summary>대시 무적 구간이 켜져 있는가.</summary>
@@ -338,7 +339,9 @@ public class PlayerHealth : MonoBehaviour, IDamageReceiver
 
         int count = Physics2D.OverlapCollider(bodyCollider, enemyFilter, overlapBuffer);
 
-        float perSecond = 0f;
+        contactSet.Clear();
+        float maxSingle = 0f;
+        float totalSum = 0f;
 
         for (int i = 0; i < count; i++)
         {
@@ -348,21 +351,28 @@ public class PlayerHealth : MonoBehaviour, IDamageReceiver
             if (!other.TryGetComponent(out Enemy enemy))
                 enemy = other.GetComponentInParent<Enemy>();
 
-            if (enemy == null) continue;
+            if (enemy == null || !enemy.IsAlive || !contactSet.Add(enemy)) continue;
 
-            perSecond += enemy.GetContectDamage()
-;
+            float dmg = enemy.GetContectDamage();
+            if (dmg > 0f)
+            {
+                totalSum += dmg;
+                if (dmg > maxSingle) maxSingle = dmg;
+            }
 
             // 할로윈 스킨: 닿아서 때리는 순간이 근접 몬스터의 공격 동작이다
             HalloweenSkin.PlayAttack(enemy);
         }
 
         // 안 닿았으면 타이머를 소모하지 않는다 — 그래야 처음 닿는 순간 바로 아프다
-        if (perSecond <= 0f) return;
+        if (totalSum <= 0f) return;
 
         contactTimer = contactTickInterval;
 
-        TakeDamage(perSecond * contactTickInterval);
+        // 포위 시 여러 마리가 동시에 겹쳐도 첫 마리 100% + 추가 적 25%로 감쇠하고, 틱당 최대 체력 16% 상한을 둔다
+        float effectivePerSecond = maxSingle + (totalSum - maxSingle) * 0.25f;
+        float tickDamage = Mathf.Min(effectivePerSecond * contactTickInterval, Mathf.Max(14f, maxHealth * 0.16f));
+        TakeDamage(tickDamage);
     }
 
     void Die()

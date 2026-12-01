@@ -104,6 +104,7 @@ public class KernelPatches : MonoBehaviour
 
     void OnDestroy()
     {
+        TimeControl.Release(this);
         if (PlayerStats.Current != null) PlayerStats.Current.Remove(this);
         if (modalRoot != null) Destroy(modalRoot);
         if (current == this) current = null;
@@ -284,6 +285,7 @@ public class KernelPatches : MonoBehaviour
         }
 
         BuildOfferModal();
+        if (modalRoot == null) return;
         modalOpen = true;
         TimeControl.Hold(this);
         SynthSfx.PlayOverclockUp(2);
@@ -329,17 +331,25 @@ public class KernelPatches : MonoBehaviour
 
     void BuildOfferModal()
     {
-        Canvas canvas = FindAnyObjectByType<Canvas>();
-        if (canvas == null) return;
+        var canvasGo = new GameObject("KernelPatchModalCanvas");
+        Canvas modalCanvas = canvasGo.AddComponent<Canvas>();
+        modalCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        modalCanvas.sortingOrder = 520;
+
+        var scaler = canvasGo.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        canvasGo.AddComponent<GraphicRaycaster>();
+        modalRoot = canvasGo;
 
         UiTheme theme = UiTheme.Current;
         TMP_FontAsset font = theme.mono;
 
-        Image dim = UiFactory.CreateImage("KernelPatchModal", canvas.transform, UiTheme.Fade(TerminalUi.BgDeep, 0.86f));
+        Image dim = UiFactory.CreateImage("KernelPatchModal", canvasGo.transform, UiTheme.Fade(TerminalUi.BgDeep, 0.86f));
         dim.raycastTarget = true;
         UiFactory.Stretch(dim.rectTransform, Vector2.zero, Vector2.one);
-        modalRoot = dim.gameObject;
-        modalRoot.transform.SetAsLastSibling();
 
         TMP_Text header = UiFactory.CreateText("Header", dim.transform, font, 54f, TerminalUi.RansomGold, TextAlignmentOptions.Center);
         header.fontStyle = FontStyles.Bold;
