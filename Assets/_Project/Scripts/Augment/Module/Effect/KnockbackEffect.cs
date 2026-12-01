@@ -68,6 +68,9 @@ public class KnockbackEffect : EffectModule
     {
         if (hit.Direction.sqrMagnitude > 0.0001f) return hit.Direction.normalized;
 
+        // 시전자(소환물·보스)가 먼저 사라졌으면 기준점이 없다
+        if (ctx.Owner == null) return Vector2.zero;
+
         // 방향을 알 수 없는 전달이면 원점에서 대상 쪽으로 물러난다
         Vector2 delta = (Vector2)hit.Target.position - (Vector2)ctx.Owner.position;
 

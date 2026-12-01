@@ -217,6 +217,9 @@ public class LinkEffect : EffectModule
             return;
         }
 
+        // 투사체가 나는 사이 부모(직전에 맞은 적)가 파괴됐을 수 있다
+        if (ctx.Owner == null) return;
+
         bool made = Join(ctx.Owner, child, template);
 
         Log(ctx, child, made

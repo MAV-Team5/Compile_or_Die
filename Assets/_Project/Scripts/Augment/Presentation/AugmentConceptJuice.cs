@@ -156,7 +156,8 @@ public static class AugmentConceptJuice
             _ => LinearGold
         };
 
-        if ((pos - origin).sqrMagnitude > 0.04f && (id == "DFS" || id == "BFS"))
+        // BFS 는 투명 파동 + 레이더 연출이라 대상마다 선을 긋지 않는다 (투사체처럼 보임)
+        if ((pos - origin).sqrMagnitude > 0.04f && id == "DFS")
             CombatVfx.SpawnPixelLightning(origin, pos, col, 0.14f, 0.13f, 56);
 
         CombatVfx.SpawnRing(pos, 0.24f, id == "BFS" ? 2.1f : 1.45f, 0.22f, col, 56);

@@ -48,7 +48,7 @@ public class RelayDamageEffect : EffectModule
 
         if (receiver == null) return;
 
-        var dmg = new DamageContext(ctx.Owner.gameObject, receiver, amount, hit.Target)
+        var dmg = new DamageContext(ctx.Owner != null ? ctx.Owner.gameObject : null, receiver, amount, hit.Target)
         {
             SourceAugment = ctx.StatsInstance,
             StyleOverride = accentText ? textStyle : null,

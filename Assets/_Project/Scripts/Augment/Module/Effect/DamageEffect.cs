@@ -34,7 +34,7 @@ public class DamageEffect : EffectModule
         float amount = ctx.Stat.damage * damageScale + ctx.BonusDamage;
 
         // 표식 조회를 위해 맞은 Transform 도 같이 넘긴다
-        var dmg = new DamageContext(ctx.Owner.gameObject, receiver, amount, hit.Target)
+        var dmg = new DamageContext(ctx.Owner != null ? ctx.Owner.gameObject : null, receiver, amount, hit.Target)
         {
             // 숫자 색을 증강 분류로 고를 수 있게 출처를 남긴다
             SourceAugment = ctx.StatsInstance,

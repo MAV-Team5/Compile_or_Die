@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: -3695668741800685146}
   - component: {fileID: 7275362410995455035}
   - component: {fileID: -8481845436752421857}
+  - component: {fileID: 3671503916701301977}
   m_Layer: 0
   m_Name: CircleTR
   m_TagString: Untagged
@@ -179,3 +180,15 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 0
+--- !u!114 &3671503916701301977
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5636804321861149976}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbe97298aef9a2f45a09fe1d256a6969, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KeepOriginalColors

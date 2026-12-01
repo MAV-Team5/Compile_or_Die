@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8998cdd1975382e41a05840e04763b6b, type: 3}
   m_Name: UiTheme
   m_EditorClassIdentifier: Assembly-CSharp::UiTheme
-  mono: {fileID: 11400000, guid: 4f50e6c5702b441e9bc323f0c3164877, type: 2}
+  mono: {fileID: 11400000, guid: 5892d989ac6cc734cbdda122efecd17f, type: 2}
   background: {r: 0.039, g: 0.055, b: 0.078, a: 1}
   surface: {r: 0.05882353, g: 0.08627451, b: 0.14117648, a: 1}
   surfaceDim: {r: 0.101960786, g: 0.13725491, b: 0.2, a: 1}

@@ -69,7 +69,7 @@ public class SummonEffect : EffectModule, ILinksAugments
         }
 
         // 적중한 적이 있으면 그 적 위치, 좌표 적중(PointDelivery — 대상이 시전자)이면 그 좌표
-        Vector3 at = !placeAtTarget ? ctx.Owner.position
+        Vector3 at = !placeAtTarget ? (ctx.Owner != null ? ctx.Owner.position : (Vector3)hit.Point)
                    : hit.Target != null && hit.Target != ctx.Owner ? hit.Target.position
                    : (Vector3)hit.Point;
 
