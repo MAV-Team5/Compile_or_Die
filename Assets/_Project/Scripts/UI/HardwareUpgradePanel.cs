@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -104,6 +105,22 @@ public class HardwareUpgradePanel : MonoBehaviour
             built = true;
         }
 
+        RefreshAll();
+    }
+
+    // 발표용 숨은 단축키 — 패널이 열린 동안 Ctrl+Shift+B
+    const int DemoBitsGrant = 50000;
+
+    void Update()
+    {
+        Keyboard kb = Keyboard.current;
+        if (kb == null || !built) return;
+
+        bool combo = kb.ctrlKey.isPressed && kb.shiftKey.isPressed && kb.bKey.wasPressedThisFrame;
+        if (!combo) return;
+
+        PlayerProgress.AddBits(DemoBitsGrant);
+        PlayerProgress.Save();
         RefreshAll();
     }
 

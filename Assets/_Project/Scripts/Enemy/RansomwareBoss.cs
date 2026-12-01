@@ -1510,6 +1510,8 @@ public class RansomwareBoss : MonoBehaviour
         }
 
         // 2) 고정 — 더는 안 따라간다. 붉게 굳어 "지금 비켜라" 를 알린다
+        // 조준 마지막 프레임 사이에 페이즈 전환 등으로 장판이 걷혔을 수 있다
+        if (go == null) { laserActive = false; yield break; }
         SfxPlayer.Play(laserWarnClip, 0.85f, 0.08f, SfxTier.Hazard);
         Vector2 end = from + dir * laserLength;
         sight.SetPosition(0, from);

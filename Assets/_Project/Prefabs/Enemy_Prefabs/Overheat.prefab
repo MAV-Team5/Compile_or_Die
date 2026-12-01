@@ -200,8 +200,8 @@ MonoBehaviour:
   fuseRadius: 4.5
   fuseDuration: 2
   blastRadius: 5.4
-  blastDamage: 36
-  fuseChaseSpeedMultiplier: 1.28
+  blastDamage: 26
+  fuseChaseSpeedMultiplier: 1
   fuseChaseSpeed: 9.2
   attachRadius: 0.9
   walkFrames:

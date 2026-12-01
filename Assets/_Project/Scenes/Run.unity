@@ -1454,7 +1454,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelSystem
   baseRequired: 2
-  growthPerLevel: 2
+  growthPerLevel: 3
 --- !u!1 &296892101
 GameObject:
   m_ObjectHideFlags: 0
