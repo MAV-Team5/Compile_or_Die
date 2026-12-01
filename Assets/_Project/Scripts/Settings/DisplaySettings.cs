@@ -110,7 +110,12 @@ public static class DisplaySettings
         // 목록이 비는 경우가 있다(일부 리눅스·에디터). 지금 크기라도 넣어준다
         if (list.Count == 0) list.Add(new Vector2Int(Screen.width, Screen.height));
 
-        list.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
+        // 모니터 실제 해상도는 OS 배율과 무관하게 항상 고를 수 있게 한다
+        Vector2Int native = NativeResolution();
+        if (!list.Contains(native)) list.Add(native);
+
+        // 큰 것부터 — 펼치자마자 최대 해상도가 보이게
+        list.Sort((a, b) => a.x != b.x ? b.x.CompareTo(a.x) : b.y.CompareTo(a.y));
 
         return list;
     }
@@ -130,13 +135,24 @@ public static class DisplaySettings
         if (loaded) return;
         loaded = true;
 
-        fullscreen = PlayerPrefs.GetInt(FullscreenKey, Screen.fullScreen ? 1 : 0) == 1;
-        width = PlayerPrefs.GetInt(WidthKey, Screen.width);
-        height = PlayerPrefs.GetInt(HeightKey, Screen.height);
+        // 저장값이 없으면(첫 실행) 모니터 최대 해상도 + 전체화면으로 시작
+        Vector2Int native = NativeResolution();
+        fullscreen = PlayerPrefs.GetInt(FullscreenKey, 1) == 1;
+        width = PlayerPrefs.GetInt(WidthKey, native.x);
+        height = PlayerPrefs.GetInt(HeightKey, native.y);
         frame = PlayerPrefs.GetInt(FrameKey, 0);
 
         ApplyScreen();
         ApplyFrame();
+    }
+
+    static Vector2Int NativeResolution()
+    {
+        Display main = Display.main;
+        if (main != null && main.systemWidth > 0 && main.systemHeight > 0)
+            return new Vector2Int(main.systemWidth, main.systemHeight);
+
+        return new Vector2Int(Screen.currentResolution.width, Screen.currentResolution.height);
     }
 
     static void ApplyScreen()
