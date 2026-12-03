@@ -17,12 +17,9 @@ MonoBehaviour:
   id: BRUTE_FORCE_OPTIAML
   displayName: BruteForce:Optimal
   category: 4
-  tags:
-  - 0
-  - 11
-  - 25
-  - 23
-  icon: {fileID: 21300000, guid: 2d6eb0d84bae142f48ce52c79a988807, type: 3}
+  exclusiveTo: {fileID: 0}
+  tags: 000000000b0000001900000017000000
+  icon: {fileID: 7361605482408727733, guid: 32bc38b7eb0334fe4a65c29a858821d7, type: 3}
   descriptionTemplate: "\uBC18\uB300 \uBC29\uD5A5 \uD0C0\uACA9 \uCD94\uAC00."
   rootAugment: {fileID: 11400000, guid: 84c0fa5ca27bb4684866d588a47ab824, type: 2}
   requiredRootLevel: 3
@@ -65,6 +62,7 @@ MonoBehaviour:
       data:
         clip: {fileID: 8300000, guid: 4de4cd1123d643e44a40314ebdbc3bb6, type: 3}
         volume: 0.05
+        tier: 1
         minInterval: 0.13
     - rid: 980040206240448610
       type: {class: AreaDelivery, ns: , asm: Assembly-CSharp}
@@ -84,6 +82,7 @@ MonoBehaviour:
           scaleWithRange: 1
           sfx: {fileID: 8300000, guid: 4de4cd1123d643e44a40314ebdbc3bb6, type: 3}
           sfxVolume: 0.2
+          sfxTier: 1
           attachToSource: 0
           motionParameter: 
           motionValue: 1

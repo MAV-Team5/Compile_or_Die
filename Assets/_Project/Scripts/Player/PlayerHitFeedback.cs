@@ -88,7 +88,7 @@ public class PlayerHitFeedback : MonoBehaviour
         // 애니메이션과 같은 게이트 안에 둔다. "방금 맞았다" 는 한 사건이므로
         // 화면과 소리가 따로 놀면 안 되고, 간격을 조절하면 둘이 같이 조절돼야 한다.
         // 적과 겹쳐 있는 것이 기본인 장르라 게이트가 없으면 런 내내 울린다
-        SfxPlayer.PlayAny(hitClips, hitVolume, retriggerInterval);
+        SfxPlayer.PlayAny(hitClips, hitVolume, retriggerInterval, SfxTier.Priority);
     }
 
     void Update()

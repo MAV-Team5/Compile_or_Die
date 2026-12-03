@@ -49,6 +49,8 @@ public class FxGroup
 
     [Range(0f, 1f)] public float sfxVolume = 1f;
 
+    public SfxTier sfxTier = SfxTier.Combat;
+
     [Tooltip("켜면 이펙트가 발동한 대상에 붙어 따라다닌다. 레이더 · 휘두르기 · 오라처럼 몸에 붙는 연출용.\n" +
              "폭발이나 착탄처럼 '그 자리에서 터진' 연출은 꺼둘 것 — 켜면 이펙트가 쫓아다닌다.")]
     public bool attachToSource = false;
@@ -92,7 +94,7 @@ public class FxGroup
                            scaleWithRange ? radius : 0f,
                            attachToSource ? source : null);
 
-        SfxPlayer.Play(sfx, sfxVolume);
+        SfxPlayer.Play(sfx, sfxVolume, 0f, sfxTier);
 
         // 모션은 붙이기 여부와 무관하다. 이펙트를 안 붙여도 대상은 움직여야 한다
         PlayMotion(source);

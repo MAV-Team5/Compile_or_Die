@@ -136,6 +136,8 @@ public class EnemyData : ScriptableObject
 
     [Range(0f, 1f)] public float deathVolume = 0.5f;
 
+    public SfxTier deathTier = SfxTier.Ambient;
+
     [Tooltip("같은 소리를 다시 내기까지의 최소 간격(초). 0이면 기본값 0.05.\n\n" +
              "＊ 잡몹은 0.08 쯤으로 늘리는 편이 낫다 — 한꺼번에 죽을 때 소리가 뭉개진다.\n" +
              "  보스는 0으로 두어 반드시 들리게 한다.")]

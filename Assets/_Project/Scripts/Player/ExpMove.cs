@@ -113,7 +113,7 @@ public class ExpMove : MonoBehaviour
         GameManager.instance.player.GetExp(exp);
         fxG.PlayAt(Vector2.zero);
 
-        SfxPlayer.PlayAny(pickupClips, pickupVolume, pickupInterval);
+        SfxPlayer.PlayAny(pickupClips, pickupVolume, pickupInterval, SfxTier.Ambient);
 
         gameObject.SetActive(false);
     }

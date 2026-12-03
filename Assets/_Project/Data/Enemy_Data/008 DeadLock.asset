@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   displayName: "DeadLock"
   prefab: {fileID: 8491237237329590773, guid: 657dd0363d6058f4b8d17cd3c32694be, type: 3}
-  rank: 0
-  health: 1
-  speed: 1
-  contactDamage: 1
-  scale: 1
+  rank: 1
+  health: 60
+  speed: 0.9
+  contactDamage: 0
+  scale: 1.5
   animatorOverride: {fileID: 0}
   flipToFace: 1
   spawnMessage: "THREAD BLOCKED \u2014 {name} holds the lock."
@@ -30,10 +30,14 @@ MonoBehaviour:
   killLog: 1
   deathState: 
   deathDuration: 0
-  deathClips: []
-  deathVolume: 0.5
-  deathInterval: 0
-  bits: 0
+  deathClips:
+  - {fileID: 8300000, guid: 22d872254a3b4eea95e1ee18f28bbe5f, type: 3}
+  - {fileID: 8300000, guid: 387755182562416ebaa1f67746146440, type: 3}
+  - {fileID: 8300000, guid: 3233520f293347c18926f483831b2305, type: 3}
+  deathVolume: 0.85
+  deathTier: 2
+  deathInterval: 0.03
+  bits: 3
   countsAsKill: 1
   dropTable: []
   dropChance: 1

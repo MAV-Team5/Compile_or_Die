@@ -18,6 +18,6 @@ public static class UiSound
 
         if (!bank.TryPick(cue, out AudioClip clip, out float volume)) return;
 
-        SfxPlayer.Play(clip, volume);
+        SfxPlayer.Play(clip, volume, 0f, SfxTier.Priority);
     }
 }
